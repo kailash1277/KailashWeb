@@ -1,0 +1,99 @@
+import React, { useState, useEffect } from 'react';
+import { api } from '../../services/api';
+import Card from '../../components/common/Card';
+import Badge from '../../components/common/Badge';
+import Button from '../../components/common/Button';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { Droplet, RefreshCw, MapPin, Building2, Clock } from 'lucide-react';
+
+export default function AdminRequests() {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRequests = async () => {
+    try {
+      setLoading(true);
+      const data = await api.getAdminRequests();
+      setRequests(data || []);
+    } catch (err) {
+      console.error("Failed to load requests:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRequests();
+  }, []);
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            Platform Blood Requests Monitor
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Global view across all participating healthcare facilities
+          </p>
+        </div>
+
+        <Button variant="outline" size="sm" onClick={fetchRequests} icon={RefreshCw}>
+          Refresh
+        </Button>
+      </div>
+
+      {loading ? (
+        <LoadingSkeleton count={3} type="table" />
+      ) : requests.length === 0 ? (
+        <EmptyState
+          title="No Requests"
+          message="No blood coordination requests have been submitted across the platform."
+          icon={Droplet}
+        />
+      ) : (
+        <Card className="p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
+                <tr>
+                  <th className="px-6 py-4">Request Code</th>
+                  <th className="px-6 py-4">Hospital / Facility</th>
+                  <th className="px-6 py-4">Blood Group</th>
+                  <th className="px-6 py-4">Units</th>
+                  <th className="px-6 py-4">Urgency</th>
+                  <th className="px-6 py-4">Location</th>
+                  <th className="px-6 py-4">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {requests.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50/60">
+                    <td className="px-6 py-3.5 font-mono font-bold text-slate-800">#{r.request_code}</td>
+                    <td className="px-6 py-3.5 font-semibold text-slate-900">{r.hospital_name}</td>
+                    <td className="px-6 py-3.5">
+                      <span className="font-bold text-rose-600 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                        {r.blood_group}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3.5 font-semibold text-slate-800">{r.units_required} Units</td>
+                    <td className="px-6 py-3.5">
+                      <Badge variant={r.urgency === 'CRITICAL' ? 'crimson' : r.urgency === 'HIGH' ? 'rose' : 'neutral'} size="sm">
+                        {r.urgency}
+                      </Badge>
+                    </td>
+                    <td className="px-6 py-3.5 text-slate-600">{r.area}, {r.city}</td>
+                    <td className="px-6 py-3.5">
+                      <Badge variant="blue" size="sm">{r.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
