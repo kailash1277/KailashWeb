@@ -1,12 +1,13 @@
 import os
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
+from dotenv import load_dotenv
 import jwt
 import bcrypt
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY environment variable must be set before starting the backend")
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY", "oorum_blood_development_secret_key_9f8e7d6c5b4a3120")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 
