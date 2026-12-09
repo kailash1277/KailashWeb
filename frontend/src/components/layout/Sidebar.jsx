@@ -53,6 +53,7 @@ export default function Sidebar({ role = 'DONOR' }) {
     { label: 'Blood Requests Monitor', path: '/admin/requests', icon: Droplet },
     { label: 'Donors Directory', path: '/admin/donors', icon: Users },
     { label: 'Audit Trail', path: '/admin/audit', icon: FileText },
+    { label: 'Settings', path: '/admin/settings', icon: Settings },
   ];
 
   const links = role === 'HOSPITAL' ? hospitalLinks : role === 'ADMIN' ? adminLinks : donorLinks;

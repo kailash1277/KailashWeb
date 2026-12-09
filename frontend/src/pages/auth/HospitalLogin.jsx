@@ -102,6 +102,12 @@ export default function HospitalLogin() {
           >
             Sign In to Facility Portal
           </Button>
+
+          <div className="text-right">
+            <Link to="/reset-password?role=HOSPITAL" className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+              Forgot or create new password?
+            </Link>
+          </div>
         </form>
 
         <div className="pt-4 border-t border-slate-100 text-center space-y-3">

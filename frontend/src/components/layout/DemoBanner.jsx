@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { DEMO_CREDENTIALS } from '../../utils/constants';
-import { ShieldAlert, ChevronDown, ChevronUp, User, Building2, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp, User, Building2 } from 'lucide-react';
 
 export default function DemoBanner() {
   const [expanded, setExpanded] = useState(false);
-  const { loginDonor, loginHospital, loginAdmin, user } = useAuth();
+  const { loginDonor, loginHospital } = useAuth();
   const navigate = useNavigate();
 
   const handleQuickLogin = async (type) => {
@@ -17,9 +17,6 @@ export default function DemoBanner() {
       } else if (type === 'hospital') {
         await loginHospital(DEMO_CREDENTIALS.hospital.email, DEMO_CREDENTIALS.hospital.password);
         navigate('/hospital/dashboard');
-      } else if (type === 'admin') {
-        await loginAdmin(DEMO_CREDENTIALS.admin.email, DEMO_CREDENTIALS.admin.password);
-        navigate('/admin/dashboard');
       }
     } catch (err) {
       console.error("Quick login failed:", err);
@@ -72,14 +69,6 @@ export default function DemoBanner() {
               >
                 <Building2 className="w-3 h-3 text-blue-400" />
                 <span>Hospital (Verified)</span>
-              </button>
-
-              <button
-                onClick={() => handleQuickLogin('admin')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-purple-950 text-purple-300 hover:text-purple-200 border border-slate-700/60 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-3 h-3 text-purple-400" />
-                <span>Admin</span>
               </button>
             </div>
           </div>

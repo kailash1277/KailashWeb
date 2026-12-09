@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import ChangePasswordSection from '../../components/common/ChangePasswordSection';
 import { useAuth } from '../../context/AuthContext';
 import { Bell, Lock, Check } from 'lucide-react';
 
@@ -91,6 +92,8 @@ export default function HospitalSettings() {
           </Button>
         </div>
       </form>
+
+      <ChangePasswordSection buttonVariant="secondary" />
     </div>
   );
 }

@@ -27,11 +27,6 @@ export const DEMO_CREDENTIALS = {
     email: 'demo.hospital@oorumblood.local',
     password: 'DemoHosp123!',
     label: 'Demo Hospital (Example City Hospital - Verified)'
-  },
-  admin: {
-    email: 'demo.admin@oorumblood.local',
-    password: 'DemoAdmin123!',
-    label: 'Demo Admin (Platform Administration)'
   }
 };
 

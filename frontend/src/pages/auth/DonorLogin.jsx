@@ -102,6 +102,12 @@ export default function DonorLogin() {
           >
             Sign In as Donor
           </Button>
+
+          <div className="text-right">
+            <Link to="/reset-password?role=DONOR" className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline">
+              Forgot or create new password?
+            </Link>
+          </div>
         </form>
 
         <div className="pt-4 border-t border-slate-100 text-center space-y-3">

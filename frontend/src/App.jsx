@@ -17,6 +17,7 @@ import DonorRegister from './pages/auth/DonorRegister';
 import HospitalLogin from './pages/auth/HospitalLogin';
 import HospitalRegister from './pages/auth/HospitalRegister';
 import AdminLogin from './pages/auth/AdminLogin';
+import ResetPassword from './pages/auth/ResetPassword';
 
 // Donor Portal Pages
 import DonorDashboard from './pages/donor/DonorDashboard';
@@ -45,6 +46,7 @@ import AdminHospitals from './pages/admin/AdminHospitals';
 import AdminRequests from './pages/admin/AdminRequests';
 import AdminDonors from './pages/admin/AdminDonors';
 import AdminAudit from './pages/admin/AdminAudit';
+import AdminSettings from './pages/admin/AdminSettings';
 
 export default function App() {
   return (
@@ -61,6 +63,7 @@ export default function App() {
         <Route path="/login/hospital" element={<HospitalLogin />} />
         <Route path="/register/hospital" element={<HospitalRegister />} />
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
       {/* Donor Portal Protected Routes */}
@@ -119,6 +122,7 @@ export default function App() {
         <Route path="requests" element={<AdminRequests />} />
         <Route path="donors" element={<AdminDonors />} />
         <Route path="audit" element={<AdminAudit />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       {/* Catch-all 404 redirect to home */}

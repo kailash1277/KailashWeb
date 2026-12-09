@@ -46,6 +46,8 @@ export const api = {
   hospitalLogin: (data) => request('/auth/hospital/login', { method: 'POST', body: JSON.stringify(data) }),
   hospitalRegister: (data) => request('/auth/hospital/register', { method: 'POST', body: JSON.stringify(data) }),
   adminLogin: (data) => request('/auth/admin/login', { method: 'POST', body: JSON.stringify(data) }),
+  changePassword: (data) => request('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }),
+  resetPassword: (data) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
   getMe: () => request('/auth/me'),
 
   // Donor

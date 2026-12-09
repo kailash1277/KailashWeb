@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.session import get_db
@@ -6,6 +7,8 @@ from app.schemas.schemas import (
     DonorRegisterRequest,
     HospitalRegisterRequest,
     LoginRequest,
+    ChangePasswordRequest,
+    ResetPasswordRequest,
     TokenResponse
 )
 from app.auth.security import hash_password, verify_password, create_access_token
@@ -222,11 +225,16 @@ def login_hospital(data: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/admin/login", response_model=TokenResponse)
 def login_admin(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.lower()).first()
+    user = db.query(User).filter(User.email == data.email.strip().lower()).first()
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
+        )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator account is inactive"
         )
     if user.role != UserRole.ADMIN.value:
         raise HTTPException(
@@ -277,3 +285,92 @@ def get_current_user_profile(user: User = Depends(get_current_user), db: Session
         "role": user.role,
         "profile": profile_data
     }
+
+
+def _normalize_identifier(value: str, digits_only: bool = False) -> str:
+    cleaned = value.strip()
+    if digits_only:
+        digits = re.sub(r"\D", "", cleaned)
+        if digits:
+            return digits
+    return cleaned.lower()
+
+
+@router.post("/change-password")
+def change_password(
+    data: ChangePasswordRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if not verify_password(data.current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect"
+        )
+    if data.current_password == data.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from your current password"
+        )
+
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()
+
+    log_audit_event(
+        db=db,
+        action="PASSWORD_CHANGED",
+        entity_type="USER",
+        entity_id=str(user.id),
+        user_id=user.id,
+        user_email=user.email,
+        details=f"Password updated by {user.role} user"
+    )
+
+    return {"success": True, "message": "Password updated successfully."}
+
+
+@router.post("/reset-password")
+def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email.strip().lower()).first()
+    if not user or not user.is_active or user.role != data.role:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account details could not be verified"
+        )
+
+    verified = False
+    if data.role == UserRole.DONOR.value:
+        donor = db.query(DonorProfile).filter(DonorProfile.user_id == user.id).first()
+        if donor:
+            verified = (
+                _normalize_identifier(donor.mobile_number, digits_only=True)
+                == _normalize_identifier(data.verification_value, digits_only=True)
+            )
+    elif data.role == UserRole.HOSPITAL.value:
+        hospital = db.query(HospitalProfile).filter(HospitalProfile.user_id == user.id).first()
+        if hospital:
+            verified = (
+                _normalize_identifier(hospital.license_number)
+                == _normalize_identifier(data.verification_value)
+            )
+
+    if not verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account details could not be verified"
+        )
+
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()
+
+    log_audit_event(
+        db=db,
+        action="PASSWORD_RESET",
+        entity_type="USER",
+        entity_id=str(user.id),
+        user_id=user.id,
+        user_email=user.email,
+        details=f"Password reset for {user.role} account"
+    )
+
+    return {"success": True, "message": "New password created successfully. You can now sign in."}

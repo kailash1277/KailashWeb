@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import Logo from '../../assets/Logo';
 import { Shield, Mail, Lock, AlertCircle } from 'lucide-react';
-import { DEMO_CREDENTIALS } from '../../utils/constants';
 
 export default function AdminLogin() {
   const { loginAdmin } = useAuth();
@@ -29,11 +27,6 @@ export default function AdminLogin() {
     }
   };
 
-  const fillDemoAdmin = () => {
-    setEmail(DEMO_CREDENTIALS.admin.email);
-    setPassword(DEMO_CREDENTIALS.admin.password);
-  };
-
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-3xl border border-slate-200/80 shadow-xl">
@@ -50,20 +43,6 @@ export default function AdminLogin() {
           </p>
         </div>
 
-        {/* Demo Fill */}
-        <div className="p-3 bg-purple-50/60 border border-purple-100 rounded-2xl flex items-center justify-between">
-          <div className="text-xs text-purple-900">
-            <span className="font-bold">Demo Account:</span> Platform Admin
-          </div>
-          <button
-            type="button"
-            onClick={fillDemoAdmin}
-            className="text-xs font-bold text-purple-600 hover:text-purple-800 bg-white px-2.5 py-1 rounded-lg border border-purple-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-          >
-            Auto-Fill
-          </button>
-        </div>
-
         {error && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -78,7 +57,7 @@ export default function AdminLogin() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            placeholder="admin@oorumblood.local"
+            placeholder="Enter admin email"
             icon={Mail}
           />
 

@@ -15,6 +15,18 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=6)
+
+
+class ResetPasswordRequest(BaseModel):
+    role: str = Field(..., pattern="^(DONOR|HOSPITAL)$")
+    email: str
+    verification_value: str
+    new_password: str = Field(..., min_length=6)
+
 # --- Donor Schemas ---
 class DonorRegisterRequest(BaseModel):
     email: str

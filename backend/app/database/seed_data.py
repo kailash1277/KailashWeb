@@ -7,21 +7,63 @@ from app.models.models import (
 )
 from app.auth.security import hash_password
 
+ADMIN_EMAIL = "kailashmahesh249@gmail.com"
+ADMIN_PASSWORD = "kailash5400"
+
+
+def ensure_single_admin(db: Session):
+    """
+    Ensures only the configured single admin account exists and is active.
+    """
+    # Remove any other admin accounts
+    other_admins = (
+        db.query(User)
+        .filter(User.role == UserRole.ADMIN.value, User.email != ADMIN_EMAIL)
+        .all()
+    )
+    for other in other_admins:
+        db.delete(other)
+    db.flush()
+
+    admin_user = db.query(User).filter(User.email == ADMIN_EMAIL).first()
+    if admin_user:
+        if admin_user.donor_profile:
+            db.delete(admin_user.donor_profile)
+        if admin_user.hospital_profile:
+            db.delete(admin_user.hospital_profile)
+        db.flush()
+        # Preserve an admin's updated password across restarts; only set default when promoting a non-admin.
+        if admin_user.role != UserRole.ADMIN.value:
+            admin_user.hashed_password = hash_password(ADMIN_PASSWORD)
+        admin_user.role = UserRole.ADMIN.value
+        admin_user.is_active = True
+    else:
+        admin_user = User(
+            email=ADMIN_EMAIL,
+            hashed_password=hash_password(ADMIN_PASSWORD),
+            role=UserRole.ADMIN.value,
+            is_active=True
+        )
+        db.add(admin_user)
+    db.commit()
+
+
 def seed_demo_data(db: Session):
     """
     Seeds initial realistic demo data for local development.
-    Includes clearly marked demo accounts for Donor, Hospital, and Admin.
+    Includes clearly marked demo accounts for Donor and Hospital, plus the single Admin account.
     """
     # Check if data already exists
     if db.query(User).first():
+        ensure_single_admin(db)
         return
 
     print("[DEMO SEED] Seeding OORUM BLOOD demo dataset...")
 
-    # 1. Admin Account
+    # 1. Single Admin Account
     admin_user = User(
-        email="demo.admin@oorumblood.local",
-        hashed_password=hash_password("DemoAdmin123!"),
+        email=ADMIN_EMAIL,
+        hashed_password=hash_password(ADMIN_PASSWORD),
         role=UserRole.ADMIN.value,
         is_active=True
     )
