@@ -144,7 +144,7 @@ Alternatively, double-click `start_backend.bat` and `start_frontend.bat` on Wind
 | **Donor** | `demo.donor@oorumblood.local` | `DemoDonor123!` | O+ Available Donor, Thousand Lights, Chennai |
 | **Hospital** | `demo.hospital@oorumblood.local` | `DemoHosp123!` | Example City Hospital (Verified) |
 | **Hospital (Pending)** | `careclinic@oorumblood.local` | `DemoClinic123!` | Example Care Clinic (Verification Pending) |
-| **Admin** | `demo.admin@oorumblood.local` | `DemoAdmin123!` | Platform Verification & Oversight Officer |
+| **Admin** | `kailashmahesh249@gmail.com` | `kailash123` | Platform Verification & Oversight Officer |
 
 *Note: The top header includes an interactive "Demo Logins" drawer for instant 1-click access to any role.*
 
