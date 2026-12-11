@@ -1,74 +1,168 @@
+import os
 from datetime import datetime, timedelta
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.models.models import (
     User, DonorProfile, HospitalProfile, BloodRequest, DonorResponse,
     DonationHistory, ContactRequest, Notification, AuditLog,
     UserRole, VerificationStatus, UrgencyLevel, RequestStatus, NotificationType
 )
-from app.auth.security import hash_password
+from app.auth.security import hash_password, verify_password
+from app.config import get_admin_email, get_admin_password, is_production
 
-ADMIN_EMAIL = "kailashmahesh249@gmail.com"
-ADMIN_PASSWORD = "kailash5400"
+
+def enforce_admin_db_constraints(db: Session, admin_email: str) -> None:
+    """
+    Enforces single-administrator rules directly at the database level:
+    1. Partial unique index allowing at most one row with role = 'ADMIN'.
+    2. Database triggers/constraints rejecting any ADMIN row whose email != admin_email.
+    """
+    dialect = db.bind.dialect.name if db.bind else ""
+
+    db.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_single_admin_role ON users (role) WHERE role = 'ADMIN'"
+    ))
+
+    if dialect == "sqlite":
+        safe_email = admin_email.replace("'", "''")
+        db.execute(text("DROP TRIGGER IF EXISTS enforce_single_admin_insert"))
+        db.execute(text(f"""
+            CREATE TRIGGER enforce_single_admin_insert
+            BEFORE INSERT ON users
+            WHEN NEW.role = 'ADMIN' OR lower(trim(NEW.email)) = lower('{safe_email}')
+            BEGIN
+                SELECT CASE
+                    WHEN NEW.role = 'ADMIN' AND lower(trim(NEW.email)) != lower('{safe_email}')
+                    THEN RAISE(ABORT, 'Only the configured single administrator email is permitted')
+                END;
+                SELECT CASE
+                    WHEN NEW.role != 'ADMIN' AND lower(trim(NEW.email)) = lower('{safe_email}')
+                    THEN RAISE(ABORT, 'Administrator email cannot hold a non-ADMIN role')
+                END;
+                SELECT CASE
+                    WHEN NEW.role = 'ADMIN' AND EXISTS (SELECT 1 FROM users WHERE role = 'ADMIN')
+                    THEN RAISE(ABORT, 'Only one administrator account is permitted')
+                END;
+            END;
+        """))
+
+        db.execute(text("DROP TRIGGER IF EXISTS enforce_single_admin_update"))
+        db.execute(text(f"""
+            CREATE TRIGGER enforce_single_admin_update
+            BEFORE UPDATE ON users
+            WHEN NEW.role = 'ADMIN' OR lower(trim(NEW.email)) = lower('{safe_email}')
+            BEGIN
+                SELECT CASE
+                    WHEN NEW.role = 'ADMIN' AND lower(trim(NEW.email)) != lower('{safe_email}')
+                    THEN RAISE(ABORT, 'Only the configured single administrator email is permitted')
+                END;
+                SELECT CASE
+                    WHEN NEW.role != 'ADMIN' AND lower(trim(NEW.email)) = lower('{safe_email}')
+                    THEN RAISE(ABORT, 'Administrator email cannot hold a non-ADMIN role')
+                END;
+                SELECT CASE
+                    WHEN NEW.role = 'ADMIN' AND EXISTS (SELECT 1 FROM users WHERE role = 'ADMIN' AND id != NEW.id)
+                    THEN RAISE(ABORT, 'Only one administrator account is permitted')
+                END;
+            END;
+        """))
+    elif dialect == "postgresql":
+        safe_email = admin_email.replace("'", "''")
+        db.execute(text(f"""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint WHERE conname = 'chk_single_admin_email'
+                ) THEN
+                    ALTER TABLE users
+                    ADD CONSTRAINT chk_single_admin_email
+                    CHECK (
+                        (role <> 'ADMIN' AND lower(trim(email)) <> lower('{safe_email}'))
+                        OR (role = 'ADMIN' AND lower(trim(email)) = lower('{safe_email}'))
+                    );
+                END IF;
+            END $$;
+        """))
+
+    db.commit()
 
 
 def ensure_single_admin(db: Session):
     """
-    Ensures only the configured single admin account exists and is active.
+    Idempotently enforces that ONLY the single configured administrator account exists,
+    removes any unauthorized admin accounts, syncs ADMIN_PASSWORD when configured in env,
+    and installs database-level single-admin constraints.
     """
-    # Remove any other admin accounts
+    admin_email = get_admin_email()
+    admin_password = get_admin_password()
+
+    # Temporarily remove SQLite triggers if present while cleaning legacy mismatched rows
+    if db.bind and db.bind.dialect.name == "sqlite":
+        db.execute(text("DROP TRIGGER IF EXISTS enforce_single_admin_insert"))
+        db.execute(text("DROP TRIGGER IF EXISTS enforce_single_admin_update"))
+        db.commit()
+
+    # Remove any unauthorized admin accounts
     other_admins = (
         db.query(User)
-        .filter(User.role == UserRole.ADMIN.value, User.email != ADMIN_EMAIL)
+        .filter(User.role == UserRole.ADMIN.value, func.lower(User.email) != admin_email)
         .all()
     )
     for other in other_admins:
         db.delete(other)
     db.flush()
 
-    admin_user = db.query(User).filter(User.email == ADMIN_EMAIL).first()
+    admin_user = db.query(User).filter(func.lower(User.email) == admin_email).first()
     if admin_user:
         if admin_user.donor_profile:
             db.delete(admin_user.donor_profile)
         if admin_user.hospital_profile:
             db.delete(admin_user.hospital_profile)
         db.flush()
-        # Preserve an admin's updated password across restarts; only set default when promoting a non-admin.
-        if admin_user.role != UserRole.ADMIN.value:
-            admin_user.hashed_password = hash_password(ADMIN_PASSWORD)
+
+        admin_user.email = admin_email
         admin_user.role = UserRole.ADMIN.value
         admin_user.is_active = True
+
+        if admin_password is not None:
+            if not verify_password(admin_password, admin_user.hashed_password):
+                admin_user.hashed_password = hash_password(admin_password)
+        db.commit()
     else:
-        admin_user = User(
-            email=ADMIN_EMAIL,
-            hashed_password=hash_password(ADMIN_PASSWORD),
-            role=UserRole.ADMIN.value,
-            is_active=True
-        )
-        db.add(admin_user)
-    db.commit()
+        if admin_password is not None:
+            admin_user = User(
+                email=admin_email,
+                hashed_password=hash_password(admin_password),
+                role=UserRole.ADMIN.value,
+                is_active=True
+            )
+            db.add(admin_user)
+            db.commit()
+        else:
+            print("[ADMIN INIT] WARNING: ADMIN_PASSWORD is not set; single administrator account was not created.")
+
+    enforce_admin_db_constraints(db, admin_email)
+    return db.query(User).filter(func.lower(User.email) == admin_email).first()
 
 
 def seed_demo_data(db: Session):
     """
-    Seeds initial realistic demo data for local development.
-    Includes clearly marked demo accounts for Donor and Hospital, plus the single Admin account.
+    Idempotently initializes the single authorized administrator and, on a fresh
+    development database (when SEED_DEMO_DATA=true), seeds demo donor/hospital data
+    without creating any demo administrator account.
     """
-    # Check if data already exists
-    if db.query(User).first():
-        ensure_single_admin(db)
+    admin_user = ensure_single_admin(db)
+
+    # Preserve existing database records (donors, hospitals, blood requests, audit logs)
+    existing_non_admin = db.query(User).filter(User.role != UserRole.ADMIN.value).first()
+    if existing_non_admin:
         return
 
-    print("[DEMO SEED] Seeding OORUM BLOOD demo dataset...")
+    default_seed = "false" if is_production() else "true"
+    if os.getenv("SEED_DEMO_DATA", default_seed).strip().lower() != "true":
+        return
 
-    # 1. Single Admin Account
-    admin_user = User(
-        email=ADMIN_EMAIL,
-        hashed_password=hash_password(ADMIN_PASSWORD),
-        role=UserRole.ADMIN.value,
-        is_active=True
-    )
-    db.add(admin_user)
-    db.flush()
+    print("[DEMO SEED] Seeding OORUM BLOOD demo donor & hospital dataset (no demo admin)...")
 
     # 2. Hospital Accounts
     # Hospital 1: Example City Hospital (VERIFIED)
@@ -318,8 +412,8 @@ def seed_demo_data(db: Session):
 
     # 7. Audit Logs
     audit1 = AuditLog(
-        user_id=admin_user.id,
-        user_email=admin_user.email,
+        user_id=admin_user.id if admin_user else None,
+        user_email=admin_user.email if admin_user else "SYSTEM",
         action="SYSTEM_INITIALIZED",
         entity_type="SYSTEM",
         details="Platform database initialized with demo dataset."

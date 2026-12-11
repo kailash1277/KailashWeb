@@ -1,10 +1,11 @@
 import enum
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Enum
+    Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Enum, Index, text, event
 )
 from sqlalchemy.orm import relationship
 from app.database.session import Base
+from app.config import AUTHORIZED_ADMIN_EMAIL
 
 class UserRole(str, enum.Enum):
     DONOR = "DONOR"
@@ -51,6 +52,15 @@ class NotificationType(str, enum.Enum):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        Index(
+            "uq_single_admin_role",
+            "role",
+            unique=True,
+            sqlite_where=text("role = 'ADMIN'"),
+            postgresql_where=text("role = 'ADMIN'"),
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(255), unique=True, index=True, nullable=False)
@@ -205,3 +215,19 @@ class AuditLog(Base):
     details = Column(Text, nullable=True)
     ip_address = Column(String(100), nullable=True)
     timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+@event.listens_for(User, "before_insert")
+@event.listens_for(User, "before_update")
+def _enforce_single_admin_orm_rules(mapper, connection, target):
+    if target.email:
+        target.email = target.email.strip().lower()
+    if target.role == UserRole.ADMIN.value:
+        if target.email != AUTHORIZED_ADMIN_EMAIL:
+            raise ValueError(
+                f"Unauthorized administrator email '{target.email}'. Only '{AUTHORIZED_ADMIN_EMAIL}' is permitted."
+            )
+    elif target.email == AUTHORIZED_ADMIN_EMAIL:
+        raise ValueError(
+            f"The authorized administrator email '{AUTHORIZED_ADMIN_EMAIL}' cannot be assigned a non-ADMIN role."
+        )

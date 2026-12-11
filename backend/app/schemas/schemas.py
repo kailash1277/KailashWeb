@@ -142,7 +142,7 @@ class HospitalProfileOut(BaseModel):
 class BloodRequestOut(BaseModel):
     id: int
     request_code: str
-    hospital_id: int
+    hospital_id: Optional[int] = None
     hospital_name: Optional[str] = None
     blood_group: str
     rh_factor: str

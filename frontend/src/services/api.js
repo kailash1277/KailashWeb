@@ -1,4 +1,14 @@
-const API_BASE = '/api';
+const rawBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = rawBase
+  ? (rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`)
+  : '/api';
+
+function buildApiError(message, { status = 0, isConnectionError = false } = {}) {
+  const error = new Error(message);
+  error.status = status;
+  error.isConnectionError = isConnectionError;
+  return error;
+}
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('oorum_token');
@@ -13,33 +23,50 @@ async function request(endpoint, options = {}) {
     headers
   };
 
+  let response;
   try {
-    const response = await fetch(`${API_BASE}${endpoint}`, config);
-    
-    // Handle 401 Unauthorized
-    if (response.status === 401) {
-      localStorage.removeItem('oorum_token');
-      localStorage.removeItem('oorum_user');
-      // If not on login page, redirect
-      if (!window.location.pathname.includes('/login')) {
-        window.dispatchEvent(new Event('oorum_auth_logout'));
-      }
-    }
-
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      const errorMsg = data?.detail || response.statusText || 'An error occurred';
-      throw new Error(errorMsg);
-    }
-
-    return data;
+    response = await fetch(`${API_BASE}${endpoint}`, config);
   } catch (err) {
-    console.error(`API Error on ${endpoint}:`, err.message);
-    throw err;
+    console.error(`Network error on ${endpoint}:`, err?.message || err);
+    throw buildApiError(
+      'Unable to reach the backend server. Please verify the API service is running and try again.',
+      { status: 0, isConnectionError: true }
+    );
   }
+
+  // Handle 401 Unauthorized
+  if (response.status === 401) {
+    localStorage.removeItem('oorum_token');
+    localStorage.removeItem('oorum_user');
+    if (!window.location.pathname.includes('/login')) {
+      window.dispatchEvent(new Event('oorum_auth_logout'));
+    }
+  }
+
+  const data = await response.json().catch(() => null);
+
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    const detail = data?.detail || `Backend server unavailable (HTTP ${response.status} ${response.statusText || 'Bad Gateway'}). Please ensure the API server is running.`;
+    throw buildApiError(detail, { status: response.status, isConnectionError: true });
+  }
+
+  if (!response.ok) {
+    let errorMsg = response.statusText || 'An error occurred';
+    if (typeof data?.detail === 'string') {
+      errorMsg = data.detail;
+    } else if (Array.isArray(data?.detail) && data.detail.length > 0) {
+      errorMsg = data.detail.map((item) => item?.msg || JSON.stringify(item)).join('; ');
+    }
+    throw buildApiError(errorMsg, { status: response.status });
+  }
+
+  return data;
 }
 
 export const api = {
+  // System Health
+  healthCheck: () => request('/health'),
+
   // Auth
   donorLogin: (data) => request('/auth/donor/login', { method: 'POST', body: JSON.stringify(data) }),
   donorRegister: (data) => request('/auth/donor/register', { method: 'POST', body: JSON.stringify(data) }),

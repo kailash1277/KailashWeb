@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -7,41 +7,56 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('oorum_token'));
   const [loading, setLoading] = useState(true);
+  const [authConnectionError, setAuthConnectionError] = useState('');
 
-  useEffect(() => {
-    async function initAuth() {
-      const storedToken = localStorage.getItem('oorum_token');
-      if (!storedToken) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const userData = await api.getMe();
-        setUser(userData);
-      } catch (err) {
-        console.error("Auth verification failed:", err);
-        localStorage.removeItem('oorum_token');
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
+  const initAuth = useCallback(async () => {
+    const storedToken = localStorage.getItem('oorum_token');
+    if (!storedToken) {
+      setUser(null);
+      setToken(null);
+      setAuthConnectionError('');
+      setLoading(false);
+      return;
     }
 
+    setLoading(true);
+    setAuthConnectionError('');
+    try {
+      const userData = await api.getMe();
+      setUser(userData);
+      setToken(storedToken);
+    } catch (err) {
+      console.error("Auth verification failed:", err);
+      if (err?.isConnectionError || (err?.status && err.status >= 500)) {
+        setAuthConnectionError(err.message || 'Unable to verify session with backend server.');
+      } else {
+        localStorage.removeItem('oorum_token');
+        localStorage.removeItem('oorum_user');
+        setUser(null);
+        setToken(null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
     initAuth();
 
     const handleLogout = () => {
       setUser(null);
       setToken(null);
+      setAuthConnectionError('');
     };
 
     window.addEventListener('oorum_auth_logout', handleLogout);
     return () => window.removeEventListener('oorum_auth_logout', handleLogout);
-  }, []);
+  }, [initAuth]);
 
   const handleAuthSuccess = (res) => {
     localStorage.setItem('oorum_token', res.access_token);
     setToken(res.access_token);
+    setAuthConnectionError('');
     const userData = {
       user_id: res.user_id,
       email: res.email,
@@ -79,8 +94,10 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem('oorum_token');
+    localStorage.removeItem('oorum_user');
     setUser(null);
     setToken(null);
+    setAuthConnectionError('');
   };
 
   const updateUserProfile = (newProfile) => {
@@ -92,6 +109,8 @@ export function AuthProvider({ children }) {
       user,
       token,
       loading,
+      authConnectionError,
+      refreshSession: initAuth,
       loginDonor,
       loginHospital,
       loginAdmin,

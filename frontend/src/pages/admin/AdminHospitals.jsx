@@ -6,11 +6,13 @@ import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { Building2, CheckCircle2, XCircle, ShieldCheck, RefreshCw } from 'lucide-react';
 
 export default function AdminHospitals() {
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('');
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState(null);
@@ -20,10 +22,12 @@ export default function AdminHospitals() {
   const fetchHospitals = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await api.getAdminHospitals(filter);
       setHospitals(data || []);
     } catch (err) {
       console.error("Failed to load hospitals:", err);
+      setError(err.message || "Failed to load healthcare facilities");
     } finally {
       setLoading(false);
     }
@@ -101,6 +105,8 @@ export default function AdminHospitals() {
 
       {loading ? (
         <LoadingSkeleton count={3} type="table" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchHospitals} />
       ) : hospitals.length === 0 ? (
         <EmptyState
           title="No Healthcare Facilities Found"

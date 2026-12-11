@@ -114,17 +114,19 @@ oorum-blood/
 - Python (v3.10+)
 
 ### Start Backend
-Set a strong secret key in the shell before starting the backend:
-```powershell
-$env:SECRET_KEY = (python -c "import secrets; print(secrets.token_urlsafe(32))")
-```
-Keep this value private. You will need to set it again in each new shell; changing it invalidates existing login tokens.
+Configure environment variables in `backend/.env` (see `backend/.env.example`):
+- `ADMIN_EMAIL=kailashmahesh249@gmail.com`
+- `ADMIN_PASSWORD=<your-secure-admin-password>`
+- `SECRET_KEY=<strong-random-secret>`
+- `DATABASE_URL=sqlite:///oorum_blood.db` (or your production PostgreSQL URL)
+
+Keep secret values private and never commit `.env` to version control.
 
 ```bash
 cd backend
 python run.py
 ```
-*Backend runs on `http://127.0.0.1:8000` (Swagger docs available at `http://127.0.0.1:8000/docs`). On first launch, the SQLite database is automatically generated and seeded with realistic demo data.*
+*Backend runs on `http://127.0.0.1:8000` (Swagger docs available at `http://127.0.0.1:8000/docs`). On first launch, the SQLite database is automatically initialized with the single configured administrator account and demo donor/hospital data when `SEED_DEMO_DATA=true`.*
 
 ### Start Frontend
 ```bash
@@ -137,16 +139,16 @@ Alternatively, double-click `start_backend.bat` and `start_frontend.bat` on Wind
 
 ---
 
-## 6. Pre-Configured Demo Accounts
+## 6. Pre-Configured Demo Accounts (Donor & Hospital)
 
 | Role | Email | Password | Details |
 | :--- | :--- | :--- | :--- |
 | **Donor** | `demo.donor@oorumblood.local` | `DemoDonor123!` | O+ Available Donor, Thousand Lights, Chennai |
 | **Hospital** | `demo.hospital@oorumblood.local` | `DemoHosp123!` | Example City Hospital (Verified) |
 | **Hospital (Pending)** | `careclinic@oorumblood.local` | `DemoClinic123!` | Example Care Clinic (Verification Pending) |
-| **Admin** | `kailashmahesh249@gmail.com` | `kailash123` | Platform Verification & Oversight Officer |
 
-*Note: The top header includes an interactive "Demo Logins" drawer for instant 1-click access to any role.*
+
+*Note: The top header includes an interactive "Demo Logins" drawer for Donor and Hospital evaluation. Administrative access is strictly restricted to the single configured administrator account (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in backend environment variables); there is no demo admin account.*
 
 ---
 

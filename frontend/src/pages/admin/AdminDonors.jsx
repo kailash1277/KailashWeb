@@ -5,19 +5,23 @@ import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { Users, RefreshCw, MapPin, Calendar, Heart } from 'lucide-react';
 
 export default function AdminDonors() {
   const [donors, setDonors] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchDonors = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await api.getAdminDonors();
       setDonors(data || []);
     } catch (err) {
       console.error("Failed to load donors:", err);
+      setError(err.message || "Failed to load donors directory");
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,8 @@ export default function AdminDonors() {
 
       {loading ? (
         <LoadingSkeleton count={3} type="table" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchDonors} />
       ) : donors.length === 0 ? (
         <EmptyState
           title="No Registered Donors"

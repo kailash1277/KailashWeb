@@ -5,19 +5,23 @@ import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { Droplet, RefreshCw, MapPin, Building2, Clock } from 'lucide-react';
 
 export default function AdminRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchRequests = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await api.getAdminRequests();
       setRequests(data || []);
     } catch (err) {
       console.error("Failed to load requests:", err);
+      setError(err.message || "Failed to load blood requests");
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,8 @@ export default function AdminRequests() {
 
       {loading ? (
         <LoadingSkeleton count={3} type="table" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchRequests} />
       ) : requests.length === 0 ? (
         <EmptyState
           title="No Requests"

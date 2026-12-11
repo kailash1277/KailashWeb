@@ -31,8 +31,11 @@ export default function AdminSettings() {
           label="Admin Email"
           value={user?.email || ''}
           disabled
-          helperText="Single active administrator account"
+          helperText="Single active administrator account (enforced by ADMIN_EMAIL & database constraints)"
         />
+        <p className="text-xs text-slate-500">
+          In production deployments, administrator credentials are synchronized from backend environment variables (<code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code>).
+        </p>
       </Card>
 
       <ChangePasswordSection buttonVariant="secondary" />

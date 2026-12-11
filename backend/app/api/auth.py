@@ -1,5 +1,7 @@
 import re
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import timedelta
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.models.models import User, DonorProfile, HospitalProfile, UserRole, VerificationStatus, NotificationType
@@ -11,16 +13,26 @@ from app.schemas.schemas import (
     ResetPasswordRequest,
     TokenResponse
 )
-from app.auth.security import hash_password, verify_password, create_access_token
+from app.auth.security import (
+    hash_password, verify_password, create_access_token, ADMIN_TOKEN_EXPIRE_MINUTES
+)
 from app.auth.dependencies import get_current_user
+from app.config import get_admin_email, get_admin_password
 from app.services.audit_service import log_audit_event, create_in_app_notification
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 @router.post("/donor/register", response_model=TokenResponse)
 def register_donor(data: DonorRegisterRequest, db: Session = Depends(get_db)):
+    normalized_email = data.email.strip().lower()
+    if normalized_email == get_admin_email():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This email address is reserved and cannot register as a donor"
+        )
+
     # Check if user already exists
-    existing = db.query(User).filter(User.email == data.email.lower()).first()
+    existing = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -29,7 +41,7 @@ def register_donor(data: DonorRegisterRequest, db: Session = Depends(get_db)):
 
     # Create user
     user = User(
-        email=data.email.lower(),
+        email=normalized_email,
         hashed_password=hash_password(data.password),
         role=UserRole.DONOR.value,
         is_active=True
@@ -94,11 +106,17 @@ def register_donor(data: DonorRegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/donor/login", response_model=TokenResponse)
 def login_donor(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.lower()).first()
+    normalized_email = data.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
+        )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated"
         )
     if user.role != UserRole.DONOR.value:
         raise HTTPException(
@@ -126,7 +144,14 @@ def login_donor(data: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/hospital/register", response_model=TokenResponse)
 def register_hospital(data: HospitalRegisterRequest, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == data.official_email.lower()).first()
+    normalized_email = data.official_email.strip().lower()
+    if normalized_email == get_admin_email():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This email address is reserved and cannot register as a healthcare facility"
+        )
+
+    existing = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -134,7 +159,7 @@ def register_hospital(data: HospitalRegisterRequest, db: Session = Depends(get_d
         )
 
     user = User(
-        email=data.official_email.lower(),
+        email=normalized_email,
         hashed_password=hash_password(data.password),
         role=UserRole.HOSPITAL.value,
         is_active=True
@@ -146,7 +171,7 @@ def register_hospital(data: HospitalRegisterRequest, db: Session = Depends(get_d
         user_id=user.id,
         hospital_name=data.hospital_name.strip(),
         facility_type=data.facility_type,
-        official_email=data.official_email.lower(),
+        official_email=normalized_email,
         phone=data.phone.strip(),
         address=data.address.strip(),
         city=data.city.strip(),
@@ -194,11 +219,17 @@ def register_hospital(data: HospitalRegisterRequest, db: Session = Depends(get_d
 
 @router.post("/hospital/login", response_model=TokenResponse)
 def login_hospital(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.lower()).first()
+    normalized_email = data.email.strip().lower()
+    user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
+        )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated"
         )
     if user.role != UserRole.HOSPITAL.value:
         raise HTTPException(
@@ -224,12 +255,39 @@ def login_hospital(data: LoginRequest, db: Session = Depends(get_db)):
     )
 
 @router.post("/admin/login", response_model=TokenResponse)
-def login_admin(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.strip().lower()).first()
+def login_admin(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    admin_email = get_admin_email()
+    submitted_email = data.email.strip().lower()
+    client_ip = request.client.host if request.client else None
+
+    if submitted_email != admin_email:
+        log_audit_event(
+            db=db,
+            action="ADMIN_LOGIN_DENIED",
+            entity_type="AUTH",
+            user_email=submitted_email,
+            details="Unauthorized email attempted administrative login",
+            ip_address=client_ip,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Only the authorized administrator account may access the Admin Portal."
+        )
+
+    user = db.query(User).filter(func.lower(User.email) == admin_email).first()
     if not user or not verify_password(data.password, user.hashed_password):
+        log_audit_event(
+            db=db,
+            action="ADMIN_LOGIN_FAILED",
+            entity_type="AUTH",
+            user_id=user.id if user else None,
+            user_email=admin_email,
+            details="Failed administrator authentication attempt",
+            ip_address=client_ip,
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
+            detail="Invalid administrator email or password"
         )
     if not user.is_active:
         raise HTTPException(
@@ -239,10 +297,23 @@ def login_admin(data: LoginRequest, db: Session = Depends(get_db)):
     if user.role != UserRole.ADMIN.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access restricted to authorized platform administrators"
+            detail="Access restricted to the authorized platform administrator"
         )
 
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = create_access_token(
+        {"sub": str(user.id), "role": user.role, "email": user.email},
+        expires_delta=timedelta(minutes=ADMIN_TOKEN_EXPIRE_MINUTES),
+    )
+    log_audit_event(
+        db=db,
+        action="ADMIN_LOGIN_SUCCESS",
+        entity_type="AUTH",
+        entity_id=str(user.id),
+        user_id=user.id,
+        user_email=user.email,
+        details="Authorized administrator authenticated successfully",
+        ip_address=client_ip,
+    )
     return TokenResponse(
         access_token=token,
         user_id=user.id,
@@ -302,6 +373,12 @@ def change_password(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    if user.role == UserRole.ADMIN.value and get_admin_password() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Administrator password is managed via backend environment variable ADMIN_PASSWORD. Update ADMIN_PASSWORD and restart the backend server."
+        )
+
     if not verify_password(data.current_password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -331,8 +408,15 @@ def change_password(
 
 @router.post("/reset-password")
 def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == data.email.strip().lower()).first()
-    if not user or not user.is_active or user.role != data.role:
+    normalized_email = data.email.strip().lower()
+    if normalized_email == get_admin_email():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public password reset is not permitted for the administrator account"
+        )
+
+    user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
+    if not user or not user.is_active or user.role == UserRole.ADMIN.value or user.role != data.role:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Account details could not be verified"

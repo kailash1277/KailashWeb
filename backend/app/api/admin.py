@@ -150,11 +150,11 @@ def list_all_requests(
     requests = db.query(BloodRequest).order_by(BloodRequest.created_at.desc()).all()
     results = []
     for r in requests:
-        hosp = db.query(HospitalProfile).filter(HospitalProfile.id == r.hospital_id).first()
+        hosp = db.query(HospitalProfile).filter(HospitalProfile.id == r.hospital_id).first() if r.hospital_id else None
         results.append({
             "id": r.id,
             "request_code": r.request_code,
-            "hospital_name": hosp.hospital_name if hosp else "Facility",
+            "hospital_name": hosp.hospital_name if hosp else (r.hospital_name or "Facility"),
             "hospital_city": hosp.city if hosp else "",
             "blood_group": f"{r.blood_group}{r.rh_factor}",
             "units_required": r.units_required,

@@ -5,19 +5,23 @@ import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { FileText, RefreshCw, Clock, ShieldCheck } from 'lucide-react';
 
 export default function AdminAudit() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchLogs = async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await api.getAdminAuditLogs();
       setLogs(data || []);
     } catch (err) {
       console.error("Failed to load audit logs:", err);
+      setError(err.message || "Failed to load audit logs");
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,8 @@ export default function AdminAudit() {
 
       {loading ? (
         <LoadingSkeleton count={4} type="table" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchLogs} />
       ) : logs.length === 0 ? (
         <EmptyState
           title="No Audit Logs"
