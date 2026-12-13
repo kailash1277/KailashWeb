@@ -11,7 +11,7 @@ export default function Card({
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-2xl border border-slate-200/80 shadow-xs ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors duration-200 ${
         hover ? 'brand-card-hover cursor-pointer' : ''
       } ${padding} ${className}`}
       {...props}

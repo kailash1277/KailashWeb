@@ -4,6 +4,7 @@ import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -17,6 +18,7 @@ export default function AdminHospitals() {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('');
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [verifyHospitalTarget, setVerifyHospitalTarget] = useState(null);
   const [selectedHospital, setSelectedHospital] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -39,15 +41,18 @@ export default function AdminHospitals() {
     fetchHospitals();
   }, [filter]);
 
-  const handleVerify = async (id) => {
+  const handleVerify = async () => {
+    if (!verifyHospitalTarget) return;
+    const id = verifyHospitalTarget.id;
     try {
       setActionLoading(true);
       await api.verifyHospital(id);
       setHospitals(prev =>
         prev.map(h => h.id === id ? { ...h, verification_status: 'VERIFIED' } : h)
       );
+      setVerifyHospitalTarget(null);
     } catch (err) {
-      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setActionLoading(false);
     }
@@ -158,7 +163,7 @@ export default function AdminHospitals() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => handleVerify(h.id)}
+                    onClick={() => setVerifyHospitalTarget(h)}
                     loading={actionLoading}
                     icon={CheckCircle2}
                   >
@@ -170,6 +175,20 @@ export default function AdminHospitals() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(verifyHospitalTarget)}
+        onClose={() => setVerifyHospitalTarget(null)}
+        onConfirm={handleVerify}
+        title={t('dashboard.approveHospitalConfirmTitle')}
+        message={t('dashboard.approveHospitalConfirmMsg', {
+          name: verifyHospitalTarget?.hospital_name || '',
+          license: verifyHospitalTarget?.license_number || '',
+        })}
+        confirmText={t('admin.approveAndVerify')}
+        variant="primary"
+        loading={actionLoading}
+      />
 
       {/* Reject Reason Modal */}
       <Modal

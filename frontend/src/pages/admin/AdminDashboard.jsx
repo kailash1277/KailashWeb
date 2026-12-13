@@ -7,36 +7,55 @@ import Badge from '../../components/common/Badge';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ErrorState from '../../components/common/ErrorState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { DonutBreakdownCard, MetricBarsCard } from '../../components/common/DashboardCharts';
 import {
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
-  RefreshCw
+  RefreshCw,
+  AlertCircle,
+  Clock
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+function getGreetingKey() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'dashboard.greetingMorning';
+  if (hour < 18) return 'dashboard.greetingAfternoon';
+  return 'dashboard.greetingEvening';
+}
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { t, tStatus, tMessage } = useLanguage();
   const [stats, setStats] = useState(null);
+  const [allHospitals, setAllHospitals] = useState([]);
   const [pendingHospitals, setPendingHospitals] = useState([]);
-  const [recentRequests, setRecentRequests] = useState([]);
+  const [allRequests, setAllRequests] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState('');
   const [verifyingId, setVerifyingId] = useState(null);
+  const [confirmVerifyHospital, setConfirmVerifyHospital] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [statsData, hospData, reqsData] = await Promise.all([
+      const [statsData, hospitalsData, reqsData, logsData] = await Promise.all([
         api.getAdminStats(),
-        api.getAdminHospitals('PENDING'),
-        api.getAdminRequests()
+        api.getAdminHospitals(),
+        api.getAdminRequests(),
+        api.getAdminAuditLogs()
       ]);
       setStats(statsData);
-      setPendingHospitals(hospData || []);
-      setRecentRequests((reqsData || []).slice(0, 5));
+      setAllHospitals(hospitalsData || []);
+      setPendingHospitals((hospitalsData || []).filter((h) => h.verification_status === 'PENDING'));
+      setAllRequests(reqsData || []);
+      setAuditLogs((logsData || []).slice(0, 5));
     } catch (err) {
       console.error("Failed to load admin dashboard:", err);
       setError(tMessage(err.message) || t('validation.requestLoadFailed'));
@@ -49,16 +68,26 @@ export default function AdminDashboard() {
     loadData();
   }, []);
 
-  const handleVerifyHospital = async (id) => {
+  const handleVerifyHospital = async () => {
+    if (!confirmVerifyHospital) return;
+    const id = confirmVerifyHospital.id;
     try {
+      setActionError('');
       setVerifyingId(id);
       await api.verifyHospital(id);
       setPendingHospitals(prev => prev.filter(h => h.id !== id));
-      // Refresh stats
-      const newStats = await api.getAdminStats();
+      setAllHospitals(prev =>
+        prev.map(h => h.id === id ? { ...h, verification_status: 'VERIFIED' } : h)
+      );
+      setConfirmVerifyHospital(null);
+      const [newStats, newLogs] = await Promise.all([
+        api.getAdminStats(),
+        api.getAdminAuditLogs()
+      ]);
       setStats(newStats);
+      setAuditLogs((newLogs || []).slice(0, 5));
     } catch (err) {
-      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
+      setActionError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setVerifyingId(null);
     }
@@ -67,6 +96,7 @@ export default function AdminDashboard() {
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto p-6 space-y-6">
+        <LoadingSkeleton type="stats" />
         <LoadingSkeleton count={4} />
       </div>
     );
@@ -80,19 +110,27 @@ export default function AdminDashboard() {
     );
   }
 
+  const recentRequests = allRequests.slice(0, 5);
+  const verifiedHospitalsCount = allHospitals.filter((h) => h.verification_status === 'VERIFIED').length;
+  const rejectedHospitalsCount = allHospitals.filter((h) => h.verification_status === 'REJECTED').length;
+  const unavailableDonors = Math.max(0, (stats?.total_donors ?? 0) - (stats?.available_donors ?? 0));
+
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-8">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <div className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-1">
+            {t(getGreetingKey())} &bull; {user?.email || tStatus('ADMIN')}
+          </div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-purple-600" />
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <ShieldCheck className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
               {t('admin.dashboardTitle')}
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {t('admin.dashboardSub')}
           </p>
         </div>
@@ -101,6 +139,18 @@ export default function AdminDashboard() {
           {t('admin.refreshOverview')}
         </Button>
       </div>
+
+      {actionError && (
+        <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
+          </span>
+          <button type="button" onClick={() => setActionError('')} className="font-bold underline cursor-pointer">
+            {t('common.close')}
+          </button>
+        </div>
+      )}
 
       {/* STATS STRIP */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -124,8 +174,74 @@ export default function AdminDashboard() {
 
         <Card className="p-5 border border-slate-200/80 space-y-1">
           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('admin.fulfilledRequests')}</div>
-          <div className="text-3xl font-black text-slate-900">{stats?.fulfilled_requests ?? 0}</div>
-          <div className="text-[11px] text-slate-500 font-semibold">{stats?.responses_recorded ?? 0} {t('admin.totalDonorReplies')}</div>
+          <div className="text-3xl font-black text-slate-900 dark:text-slate-100">{stats?.fulfilled_requests ?? 0}</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">{stats?.responses_recorded ?? 0} {t('admin.totalDonorReplies')}</div>
+        </Card>
+      </div>
+
+      {/* PLATFORM CHARTS & RECENT AUDIT ACTIVITY */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <DonutBreakdownCard
+          title={t('dashboard.facilityPipeline')}
+          subtitle={t('dashboard.visualOverviewSub')}
+          centerValue={allHospitals.length}
+          centerLabel={t('admin.facility')}
+          emptyText={t('admin.noHospitalsTitle')}
+          items={[
+            { label: tStatus('VERIFIED'), value: verifiedHospitalsCount, strokeColor: '#10B981' },
+            { label: tStatus('PENDING'), value: pendingHospitals.length, strokeColor: '#F59E0B' },
+            { label: tStatus('REJECTED'), value: rejectedHospitalsCount, strokeColor: '#64748B' },
+          ]}
+        />
+
+        <MetricBarsCard
+          title={t('dashboard.platformRequestsMix')}
+          subtitle={t('dashboard.visualOverviewSub')}
+          emptyText={t('admin.noRequestsTitle')}
+          items={[
+            { label: tStatus('AVAILABLE') + ' (' + tStatus('DONOR') + ')', value: stats?.available_donors ?? 0, barClass: 'bg-emerald-500' },
+            { label: tStatus('UNAVAILABLE') + ' (' + tStatus('DONOR') + ')', value: unavailableDonors, barClass: 'bg-slate-400' },
+            { label: t('admin.activeInMatching'), value: stats?.active_requests ?? 0, barClass: 'bg-rose-600' },
+            { label: t('admin.fulfilledRequests'), value: stats?.fulfilled_requests ?? 0, barClass: 'bg-blue-600' },
+          ]}
+        />
+
+        <Card className="p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('dashboard.recentActivity')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('sidebar.auditTrail')}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/admin/audit')}>
+              {t('common.viewAll')}
+            </Button>
+          </div>
+
+          {auditLogs.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+              {t('admin.noAuditMsg')}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {auditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="neutral" size="sm">{log.action}</Badge>
+                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    {log.details || `${log.entity_type} #${log.entity_id || ''}`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
 
@@ -175,7 +291,7 @@ export default function AdminDashboard() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => handleVerifyHospital(h.id)}
+                    onClick={() => setConfirmVerifyHospital(h)}
                     loading={verifyingId === h.id}
                     icon={CheckCircle2}
                   >
@@ -236,6 +352,20 @@ export default function AdminDashboard() {
           </div>
         </Card>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmVerifyHospital)}
+        onClose={() => setConfirmVerifyHospital(null)}
+        onConfirm={handleVerifyHospital}
+        title={t('dashboard.approveHospitalConfirmTitle')}
+        message={t('dashboard.approveHospitalConfirmMsg', {
+          name: confirmVerifyHospital?.hospital_name || '',
+          license: confirmVerifyHospital?.license_number || '',
+        })}
+        confirmText={t('admin.approveVerification')}
+        variant="primary"
+        loading={Boolean(verifyingId)}
+      />
 
     </div>
   );

@@ -60,12 +60,12 @@ export default function Sidebar({ role = 'DONOR' }) {
   const links = role === 'HOSPITAL' ? hospitalLinks : role === 'ADMIN' ? adminLinks : donorLinks;
 
   return (
-    <aside className="w-64 bg-white border-e border-slate-200/80 min-h-screen flex flex-col justify-between py-6 px-4 hidden md:flex flex-shrink-0">
+    <aside className="w-64 bg-white dark:bg-slate-900 border-e border-slate-200/80 dark:border-slate-800 min-h-screen flex flex-col justify-between py-6 px-4 hidden md:flex flex-shrink-0 transition-colors duration-200">
       <div className="space-y-6">
         {/* Header Logo */}
-        <div className="px-3 pb-2 border-b border-slate-100">
+        <div className="px-3 pb-2 border-b border-slate-100 dark:border-slate-800">
           <Logo className="w-9 h-9" subtitle={false} />
-          <div className="mt-2 text-[11px] font-bold tracking-wider uppercase text-rose-600">
+          <div className="mt-2 text-[11px] font-bold tracking-wider uppercase text-rose-600 dark:text-rose-400">
             {role === 'DONOR'
               ? t('sidebar.donorPortal')
               : role === 'HOSPITAL'
@@ -75,11 +75,11 @@ export default function Sidebar({ role = 'DONOR' }) {
         </div>
 
         {/* User Card */}
-        <div className="px-3 py-2.5 bg-slate-50 border border-slate-100 rounded-xl">
-          <div className="text-xs font-semibold text-slate-800 truncate">
+        <div className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 rounded-xl">
+          <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
             {user?.profile?.full_name || user?.profile?.hospital_name || user?.email || 'User'}
           </div>
-          <div className="text-[11px] text-slate-500 truncate mt-0.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
             {user?.email}
           </div>
         </div>
@@ -95,8 +95,8 @@ export default function Sidebar({ role = 'DONOR' }) {
                 className={({ isActive }) =>
                   `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-rose-50 text-rose-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                   }`
                 }
               >
@@ -116,14 +116,14 @@ export default function Sidebar({ role = 'DONOR' }) {
       </div>
 
       {/* Logout button */}
-      <div className="pt-4 border-t border-slate-100">
+      <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
         <button
           type="button"
           onClick={() => {
             logout();
             navigate('/');
           }}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           <span>{t('nav.logOut')}</span>

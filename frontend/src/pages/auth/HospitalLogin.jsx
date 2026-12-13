@@ -54,14 +54,14 @@ export default function HospitalLogin() {
         </div>
 
         {/* Demo Fill Helper */}
-        <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between gap-2">
-          <div className="text-xs text-blue-900">
+        <div className="p-3 bg-blue-50/60 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 rounded-2xl flex items-center justify-between gap-2">
+          <div className="text-xs text-blue-900 dark:text-blue-200">
             <span className="font-bold">{t('auth.demoAccountLabel')}</span> {t('auth.demoHospitalLabel')}
           </div>
           <button
             type="button"
             onClick={fillDemoHospital}
-            className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-white px-2.5 py-1 rounded-lg border border-blue-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer shrink-0"
+            className="text-xs font-bold text-blue-600 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-100 bg-white dark:bg-slate-900 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 shadow-2xs hover:shadow-xs transition-all cursor-pointer shrink-0"
           >
             {t('auth.autoFill')}
           </button>

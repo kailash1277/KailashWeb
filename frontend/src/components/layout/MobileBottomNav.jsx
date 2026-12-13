@@ -39,7 +39,7 @@ export default function MobileBottomNav() {
   const tabs = isHospital ? hospitalTabs : donorTabs;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 py-1.5 px-2 shadow-lg">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 py-1.5 px-2 shadow-lg">
       <div className="flex items-center justify-around">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -49,7 +49,9 @@ export default function MobileBottomNav() {
               to={tab.path}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-colors relative ${
-                  isActive ? 'text-rose-600 font-bold' : 'text-slate-500 hover:text-slate-800'
+                  isActive
+                    ? 'text-rose-600 dark:text-rose-400 font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`
               }
             >

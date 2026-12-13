@@ -30,7 +30,7 @@ export default function Logo({ className = "w-8 h-8", showText = true, textDark 
       {showText && (
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5 leading-none">
-            <span className={`font-extrabold tracking-tight text-xl ${textDark ? 'text-slate-900' : 'text-white'}`}>
+            <span className={`font-extrabold tracking-tight text-xl ${textDark ? 'text-slate-900 dark:text-white' : 'text-white'}`}>
               OORUM
             </span>
             <span className="font-extrabold tracking-tight text-xl text-rose-600">
@@ -38,7 +38,7 @@ export default function Logo({ className = "w-8 h-8", showText = true, textDark 
             </span>
           </div>
           {subtitle && (
-            <span className={`text-[10px] tracking-wider uppercase font-semibold mt-0.5 ${textDark ? 'text-slate-500' : 'text-slate-400'}`}>
+            <span className={`text-[10px] tracking-wider uppercase font-semibold mt-0.5 ${textDark ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400'}`}>
               {t('common.taglineShort')}
             </span>
           )}

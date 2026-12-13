@@ -28,22 +28,26 @@ export default function Modal({
         aria-hidden="true" 
       />
       
-      <div className={`relative bg-white w-full ${maxWidth} rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-10 animate-in zoom-in-95 duration-200 ${className}`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={`relative bg-white dark:bg-slate-900 w-full ${maxWidth} rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden z-10 animate-in zoom-in-95 duration-200 ${className}`}
+      >
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-slate-100">
+        <div className="flex items-start justify-between p-5 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h3 className="text-lg font-bold text-slate-900 leading-tight">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                 {subtitle}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 rounded-lg p-1.5 hover:bg-slate-100 transition-colors ml-4"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-4 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

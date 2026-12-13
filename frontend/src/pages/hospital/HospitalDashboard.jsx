@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useNotifications } from '../../context/NotificationContext';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ErrorState from '../../components/common/ErrorState';
+import { DonutBreakdownCard, MetricBarsCard } from '../../components/common/DashboardCharts';
 import {
   Activity,
   Users,
@@ -15,12 +17,21 @@ import {
   CheckCircle2,
   ArrowRight,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  Bell
 } from 'lucide-react';
+
+function getGreetingKey() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'dashboard.greetingMorning';
+  if (hour < 18) return 'dashboard.greetingAfternoon';
+  return 'dashboard.greetingEvening';
+}
 
 export default function HospitalDashboard() {
   const navigate = useNavigate();
   const { t, tStatus, tMessage } = useLanguage();
+  const { notifications, unreadCount } = useNotifications();
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState(null);
   const [recentRequests, setRecentRequests] = useState([]);
@@ -53,7 +64,8 @@ export default function HospitalDashboard() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+        <LoadingSkeleton type="stats" />
         <LoadingSkeleton count={4} />
       </div>
     );
@@ -68,6 +80,24 @@ export default function HospitalDashboard() {
   }
 
   const isPendingVerification = profile?.verification_status === 'PENDING';
+  const criticalCount = recentRequests.filter((r) => r.urgency === 'CRITICAL').length;
+  const highCount = recentRequests.filter((r) => r.urgency === 'HIGH').length;
+  const normalCount = recentRequests.filter((r) => r.urgency === 'NORMAL').length;
+
+  const bloodGroupCounts = Object.entries(
+    recentRequests.reduce((acc, r) => {
+      const key = `${r.blood_group}${r.rh_factor || ''}`;
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {})
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([group, count], idx) => ({
+      label: group,
+      value: count,
+      barClass: idx === 0 ? 'bg-rose-600' : idx === 1 ? 'bg-blue-600' : 'bg-slate-600 dark:bg-slate-400',
+    }));
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-8">
@@ -75,15 +105,32 @@ export default function HospitalDashboard() {
       {/* Top Welcome Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              {t(getGreetingKey())}{profile?.contact_person ? `, ${profile.contact_person}` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/hospital/notifications')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-300 transition-colors cursor-pointer"
+            >
+              <Bell className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+              <span>
+                {unreadCount > 0
+                  ? t('dashboard.unreadAlertsBadge', { count: unreadCount })
+                  : t('dashboard.allCaughtUp')}
+              </span>
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
               {profile?.hospital_name || tStatus('HOSPITAL')}
             </h1>
             <Badge variant={profile?.verification_status === 'VERIFIED' ? 'emerald' : 'amber'}>
               {tStatus(profile?.verification_status)}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             {t('hospital.licenseLabel')} <strong>{profile?.license_number}</strong> &bull; {t('hospital.locationLabel')} <strong>{profile?.city}</strong>
           </p>
         </div>
@@ -155,10 +202,73 @@ export default function HospitalDashboard() {
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('hospital.completedRequestsCard')}</span>
             <CheckCircle2 className="w-4 h-4 text-purple-500" />
           </div>
-          <div className="text-3xl font-black text-slate-900">
+          <div className="text-3xl font-black text-slate-900 dark:text-slate-100">
             {stats?.completed_requests ?? 0}
           </div>
-          <div className="text-xs text-slate-500">{t('hospital.fulfilledClosed')}</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">{t('hospital.fulfilledClosed')}</div>
+        </Card>
+      </div>
+
+      {/* VISUAL ANALYTICS & RECENT ACTIVITY */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <DonutBreakdownCard
+          title={t('dashboard.urgencyDistribution')}
+          subtitle={t('dashboard.visualOverviewSub')}
+          centerValue={recentRequests.length}
+          centerLabel={t('admin.bloodRequests')}
+          emptyText={t('hospital.noRequestsActive')}
+          items={[
+            { label: tStatus('CRITICAL'), value: criticalCount, strokeColor: '#E11D48' },
+            { label: tStatus('HIGH'), value: highCount, strokeColor: '#F59E0B' },
+            { label: tStatus('NORMAL'), value: normalCount, strokeColor: '#3B82F6' },
+          ]}
+        />
+
+        <MetricBarsCard
+          title={t('dashboard.bloodGroupDemand')}
+          subtitle={t('dashboard.visualOverviewSub')}
+          emptyText={t('hospital.noRequestsActive')}
+          items={bloodGroupCounts}
+        />
+
+        <Card className="p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('dashboard.recentActivity')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('nav.notifications')}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/hospital/notifications')}>
+              {t('common.viewAll')}
+            </Button>
+          </div>
+
+          {notifications.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+              {t('dashboard.noActivityMsg')}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {notifications.slice(0, 4).map((n) => (
+                <div
+                  key={n.id}
+                  onClick={() => n.link && navigate(n.link)}
+                  className={`p-2.5 rounded-xl border text-xs transition-colors ${
+                    n.link ? 'cursor-pointer hover:border-blue-300' : ''
+                  } ${
+                    n.read
+                      ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800'
+                      : 'bg-blue-50/60 dark:bg-blue-950/30 border-blue-200/70 dark:border-blue-800/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800 dark:text-slate-100 truncate">{tMessage(n.title)}</span>
+                    {!n.read && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{tMessage(n.message)}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
 

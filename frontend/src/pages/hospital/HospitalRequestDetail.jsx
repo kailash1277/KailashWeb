@@ -28,6 +28,7 @@ export default function HospitalRequestDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [contactingDonorId, setContactingDonorId] = useState(null);
+  const [confirmContactDonorId, setConfirmContactDonorId] = useState(null);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [alertMsg, setAlertMsg] = useState('');
@@ -54,16 +55,19 @@ export default function HospitalRequestDetail() {
     loadData();
   }, [id]);
 
-  const handleRequestContact = async (donorId) => {
+  const handleRequestContactConfirm = async () => {
+    if (!confirmContactDonorId) return;
+    const donorId = confirmContactDonorId;
     try {
       setContactingDonorId(donorId);
       const res = await api.requestDonorContact(id, donorId);
       setAlertMsg(tMessage(res.message) || t('hospital.contactAuthRequested'));
       setTimeout(() => setAlertMsg(''), 5000);
+      setConfirmContactDonorId(null);
       const updatedMatches = await api.getHospitalMatches(id);
       setMatches(updatedMatches || []);
     } catch (err) {
-      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
+      setAlertMsg(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setContactingDonorId(null);
     }
@@ -236,7 +240,7 @@ export default function HospitalRequestDetail() {
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => handleRequestContact(resp.donor_id)}
+                      onClick={() => setConfirmContactDonorId(resp.donor_id)}
                       disabled={contactingDonorId === resp.donor_id}
                     >
                       {t('hospital.requestPhoneAuth')}
@@ -278,13 +282,27 @@ export default function HospitalRequestDetail() {
               <AIMatchCard
                 key={m.donor_id}
                 match={m}
-                onRequestContact={handleRequestContact}
+                onRequestContact={(donorId) => setConfirmContactDonorId(donorId)}
                 contacting={contactingDonorId === m.donor_id}
               />
             ))}
           </div>
         )}
       </div>
+
+      {/* Contact Authorization Confirmation Modal */}
+      <ConfirmDialog
+        isOpen={Boolean(confirmContactDonorId)}
+        onClose={() => setConfirmContactDonorId(null)}
+        onConfirm={handleRequestContactConfirm}
+        title={t('dashboard.requestContactConfirmTitle')}
+        message={t('dashboard.requestContactConfirmMsg', {
+          code: request?.request_code || '',
+        })}
+        confirmText={t('hospital.requestPhoneAuth')}
+        variant="primary"
+        loading={Boolean(contactingDonorId)}
+      />
 
       {/* Close Request Modal */}
       <ConfirmDialog
