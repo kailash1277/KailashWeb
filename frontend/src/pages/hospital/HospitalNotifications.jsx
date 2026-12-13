@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNotifications } from '../../context/NotificationContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -9,16 +10,17 @@ import { Link } from 'react-router-dom';
 
 export default function HospitalNotifications() {
   const { notifications, markAsRead, markAllAsRead } = useNotifications();
+  const { t, tMessage } = useLanguage();
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Facility Notifications
+            {t('hospital.facilityNotifTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Incoming voluntary donor responses, contact consents, and verification updates
+            {t('hospital.facilityNotifSub')}
           </p>
         </div>
 
@@ -29,15 +31,15 @@ export default function HospitalNotifications() {
             onClick={markAllAsRead}
             icon={CheckCheck}
           >
-            Mark All Read
+            {t('donor.markAllRead')}
           </Button>
         )}
       </div>
 
       {notifications.length === 0 ? (
         <EmptyState
-          title="No Notifications"
-          message="Facility notifications will appear here when donors respond or consent to contact."
+          title={t('hospital.noFacilityNotifTitle')}
+          message={t('hospital.noFacilityNotifMsg')}
           icon={Bell}
         />
       ) : (
@@ -52,13 +54,13 @@ export default function HospitalNotifications() {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1.5 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900">{n.title}</span>
+                    <span className="text-xs font-bold text-slate-900">{tMessage(n.title)}</span>
                     {!n.read && <span className="w-2 h-2 rounded-full bg-blue-600"></span>}
                     <Badge variant="neutral" size="sm">{n.type.replace(/_/g, ' ')}</Badge>
                   </div>
 
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {n.message}
+                    {tMessage(n.message)}
                   </p>
 
                   <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-400">
@@ -72,7 +74,7 @@ export default function HospitalNotifications() {
                         to={n.link}
                         className="font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
                       >
-                        <span>View Request</span>
+                        <span>{t('hospital.viewRequest')}</span>
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     )}
@@ -81,10 +83,11 @@ export default function HospitalNotifications() {
 
                 {!n.read && (
                   <button
+                    type="button"
                     onClick={() => markAsRead(n.id)}
                     className="text-xs text-slate-400 hover:text-slate-700 p-1 hover:bg-slate-100 rounded-lg cursor-pointer"
                   >
-                    Mark read
+                    {t('donor.markRead')}
                   </button>
                 )}
               </div>

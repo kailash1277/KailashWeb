@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import RequestCard from '../../components/requests/RequestCard';
 import Select from '../../components/common/Select';
 import Input from '../../components/common/Input';
@@ -7,10 +8,10 @@ import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { Filter, Search, RefreshCw, Droplet } from 'lucide-react';
-import { BLOOD_GROUPS, URGENCY_LEVELS } from '../../utils/constants';
+import { Search, RefreshCw, Droplet } from 'lucide-react';
 
 export default function DonorRequests() {
+  const { t, tMessage } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -29,7 +30,7 @@ export default function DonorRequests() {
       setRequests(data || []);
     } catch (err) {
       console.error("Failed to load requests:", err);
-      setError(err.message || "Failed to load requests");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -47,7 +48,7 @@ export default function DonorRequests() {
         prev.map(r => r.id === requestId ? { ...r, my_response: status } : r)
       );
     } catch (err) {
-      alert(err.message || "Failed to submit response");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setRespondingId(null);
     }
@@ -67,15 +68,15 @@ export default function DonorRequests() {
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Blood Donation Coordination Requests
+            {t('donor.requestsTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Review real-time needs submitted by verified healthcare facilities
+            {t('donor.requestsSub')}
           </p>
         </div>
         <Button
@@ -84,7 +85,7 @@ export default function DonorRequests() {
           onClick={fetchRequests}
           icon={RefreshCw}
         >
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
@@ -92,7 +93,7 @@ export default function DonorRequests() {
       <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-4">
         <div className="w-full md:flex-1">
           <Input
-            placeholder="Search by facility, area, or request code..."
+            placeholder={t('donor.searchRequestsPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             icon={Search}
@@ -104,10 +105,10 @@ export default function DonorRequests() {
             value={urgencyFilter}
             onChange={(e) => setUrgencyFilter(e.target.value)}
             options={[
-              { value: '', label: 'All Urgencies' },
-              { value: 'CRITICAL', label: 'Critical Only' },
-              { value: 'HIGH', label: 'High Urgency' },
-              { value: 'NORMAL', label: 'Normal' },
+              { value: '', label: t('donor.allUrgencies') },
+              { value: 'CRITICAL', label: t('donor.criticalOnly') },
+              { value: 'HIGH', label: t('donor.highUrgency') },
+              { value: 'NORMAL', label: t('donor.normal') },
             ]}
           />
         </div>
@@ -120,7 +121,7 @@ export default function DonorRequests() {
               onChange={(e) => setCompatibleOnly(e.target.checked)}
               className="rounded text-rose-600 focus:ring-rose-500 border-slate-300"
             />
-            <span>Compatible Blood Only</span>
+            <span>{t('donor.compatibleOnly')}</span>
           </label>
         </div>
       </div>
@@ -132,8 +133,8 @@ export default function DonorRequests() {
         <ErrorState message={error} onRetry={fetchRequests} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title="No Matching Requests Found"
-          message="There are no blood coordination requests matching your filter criteria right now. Check back soon or widen your filters."
+          title={t('donor.noMatchingRequestsTitle')}
+          message={t('donor.noMatchingRequestsMsg')}
           icon={Droplet}
         />
       ) : (

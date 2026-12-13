@@ -1,23 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
+import CountrySelect from '../../components/common/CountrySelect';
 import Button from '../../components/common/Button';
 import Logo from '../../assets/Logo';
+import { getCountryByCode } from '../../data/countries';
 import { Building2, Mail, Phone, MapPin, FileCheck, User, Lock, AlertCircle, ShieldAlert } from 'lucide-react';
 
 export default function HospitalRegister() {
   const { registerHospital } = useAuth();
+  const { country, setCountry, t, tMessage } = useLanguage();
   const navigate = useNavigate();
 
+  const [selectedCountry, setSelectedCountry] = useState(country || 'IN');
   const [formData, setFormData] = useState({
     hospital_name: '',
     facility_type: 'Hospital',
     official_email: '',
     phone: '',
     address: '',
-    city: 'Chennai',
+    city: '',
     license_number: '',
     contact_person: '',
     password: '',
@@ -27,11 +32,16 @@ export default function HospitalRegister() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const selectedCountryObj = useMemo(
+    () => getCountryByCode(selectedCountry),
+    [selectedCountry]
+  );
+
   const facilityTypeOptions = [
-    { value: 'Hospital', label: 'Multi-Specialty Hospital' },
-    { value: 'Clinic', label: 'Community Clinic / Day Surgery' },
-    { value: 'Trauma Center', label: 'Emergency Trauma Center' },
-    { value: 'Blood Bank', label: 'Licensed Blood Bank / Storage Unit' },
+    { value: 'Hospital', label: 'Hospital' },
+    { value: 'Clinic', label: 'Clinic' },
+    { value: 'Trauma Center', label: 'Trauma Center' },
+    { value: 'Blood Bank', label: 'Blood Bank' },
   ];
 
   const handleChange = (e) => {
@@ -39,19 +49,30 @@ export default function HospitalRegister() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleCountryChange = (nextCode) => {
+    setSelectedCountry(nextCode);
+    // Updates selected country preference without overwriting preferred UI language
+    setCountry(nextCode);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
     if (formData.password !== formData.confirm_password) {
-      setError('Passwords do not match');
+      setError(t('validation.passwordsNoMatch'));
       return;
     }
 
     if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long');
+      setError(t('validation.passwordMinLength'));
       return;
     }
+
+    const rawPhone = formData.phone.trim();
+    const formattedPhone = rawPhone.startsWith('+')
+      ? rawPhone
+      : `${selectedCountryObj.dialCode} ${rawPhone}`;
 
     setLoading(true);
     try {
@@ -59,7 +80,7 @@ export default function HospitalRegister() {
         hospital_name: formData.hospital_name,
         facility_type: formData.facility_type,
         official_email: formData.official_email,
-        phone: formData.phone,
+        phone: formattedPhone,
         address: formData.address,
         city: formData.city,
         license_number: formData.license_number,
@@ -68,7 +89,7 @@ export default function HospitalRegister() {
       });
       navigate('/hospital/dashboard');
     } catch (err) {
-      setError(err.message || 'Hospital registration failed');
+      setError(tMessage(err.message) || t('validation.registrationFailed'));
     } finally {
       setLoading(false);
     }
@@ -77,17 +98,17 @@ export default function HospitalRegister() {
   return (
     <div className="min-h-[90vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl w-full space-y-8 bg-white p-8 sm:p-10 rounded-3xl border border-slate-200/80 shadow-xl">
-        
+
         {/* Header */}
         <div className="text-center space-y-2">
           <div className="flex justify-center">
             <Logo className="w-12 h-12" />
           </div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Register Healthcare Facility
+            {t('auth.hospitalRegisterTitle')}
           </h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Hospitals, trauma units, and licensed clinics requiring blood coordination.
+            {t('auth.hospitalRegisterSubtitle')}
           </p>
         </div>
 
@@ -99,24 +120,24 @@ export default function HospitalRegister() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          
+
           <div className="space-y-4">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100">
-              Facility Credentials
+              {t('auth.facilityCredentials')}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Hospital / Clinic Name"
+                label={t('auth.hospitalName')}
                 name="hospital_name"
                 value={formData.hospital_name}
                 onChange={handleChange}
                 required
-                placeholder="e.g. Apollo Speciality Hospital"
+                placeholder={t('auth.hospitalName')}
                 icon={Building2}
               />
               <Select
-                label="Facility Type"
+                label={t('auth.facilityType')}
                 name="facility_type"
                 value={formData.facility_type}
                 onChange={handleChange}
@@ -125,8 +146,28 @@ export default function HospitalRegister() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CountrySelect
+                id="hospital-register-country"
+                label={t('auth.countryLabel')}
+                value={selectedCountry}
+                onChange={handleCountryChange}
+                helperText={t('auth.countryHelper')}
+              />
               <Input
-                label="Official Email (Transfusion/Desk)"
+                label={`${t('auth.telephoneHotline')} (${selectedCountryObj.dialCode})`}
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                required
+                placeholder={`${selectedCountryObj.dialCode} 44 2836 1000`}
+                icon={Phone}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label={t('auth.officialDeskEmail')}
                 type="email"
                 name="official_email"
                 value={formData.official_email}
@@ -136,58 +177,43 @@ export default function HospitalRegister() {
                 icon={Mail}
               />
               <Input
-                label="Telephone / Hotline"
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                required
-                placeholder="+91 44 2836 1000"
-                icon={Phone}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                label="State Medical / License Number"
+                label={t('auth.medicalLicense')}
                 name="license_number"
                 value={formData.license_number}
                 onChange={handleChange}
                 required
-                placeholder="TN-MED-CHN-2024-XXXX"
+                placeholder="MED-REG-2026-XXXX"
                 icon={FileCheck}
-                helperText="Subject to administrative verification"
-              />
-              <Input
-                label="Key Contact Person & Designation"
-                name="contact_person"
-                value={formData.contact_person}
-                onChange={handleChange}
-                required
-                placeholder="Dr. S. Raman, MD (Transfusion)"
-                icon={User}
+                helperText={t('auth.licenseHelper')}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-2">
-                <Input
-                  label="Facility Street Address"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  required
-                  placeholder="21 Greams Road, Thousand Lights"
-                  icon={MapPin}
-                />
-              </div>
               <Input
-                label="City"
+                label={t('auth.contactPersonRole')}
+                name="contact_person"
+                value={formData.contact_person}
+                onChange={handleChange}
+                required
+                placeholder="Dr. Raman, MD"
+                icon={User}
+              />
+              <Input
+                label={t('auth.streetAddress')}
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                required
+                placeholder={t('auth.streetAddress')}
+                icon={MapPin}
+              />
+              <Input
+                label={t('auth.cityLabel')}
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
                 required
-                placeholder="Chennai"
+                placeholder={t('auth.cityPlaceholder')}
                 icon={MapPin}
               />
             </div>
@@ -195,27 +221,29 @@ export default function HospitalRegister() {
 
           <div className="space-y-4">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100">
-              Account Credentials
+              {t('auth.accountCredentials')}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Create Password"
+                label={t('auth.createPassword')}
                 type="password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
                 required
+                showPasswordToggle
                 placeholder="••••••••"
                 icon={Lock}
               />
               <Input
-                label="Confirm Password"
+                label={t('auth.confirmPasswordLabel')}
                 type="password"
                 name="confirm_password"
                 value={formData.confirm_password}
                 onChange={handleChange}
                 required
+                showPasswordToggle
                 placeholder="••••••••"
                 icon={Lock}
               />
@@ -226,7 +254,7 @@ export default function HospitalRegister() {
           <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900 flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <strong>Regulatory Verification Notice:</strong> Upon registration, your facility status will be set to <strong>VERIFICATION PENDING</strong>. Healthcare facilities must be verified by the platform administration before donor contact coordinates are released.
+              <strong>{t('auth.regulatoryTitle')}</strong> {t('auth.regulatoryBody')}
             </div>
           </div>
 
@@ -237,16 +265,16 @@ export default function HospitalRegister() {
             className="w-full"
             loading={loading}
           >
-            Submit Facility Registration
+            {t('auth.submitFacilityBtn')}
           </Button>
 
         </form>
 
         <div className="pt-4 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-600">
-            Already registered your facility?{' '}
+            {t('auth.alreadyRegisteredFacility')}{' '}
             <Link to="/login/hospital" className="font-bold text-blue-600 hover:text-blue-700">
-              Sign In
+              {t('auth.signInLink')}
             </Link>
           </p>
         </div>

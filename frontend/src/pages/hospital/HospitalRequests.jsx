@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
@@ -9,10 +10,11 @@ import Input from '../../components/common/Input';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { PlusCircle, Search, Filter, RefreshCw, Users, Sparkles, Clock, Droplet } from 'lucide-react';
+import { PlusCircle, Search, RefreshCw, Users, Sparkles, Droplet } from 'lucide-react';
 
 export default function HospitalRequests() {
   const navigate = useNavigate();
+  const { t, tStatus, tMessage } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,7 +29,7 @@ export default function HospitalRequests() {
       setRequests(data || []);
     } catch (err) {
       console.error("Failed to load requests:", err);
-      setError(err.message || "Failed to load requests");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -50,15 +52,15 @@ export default function HospitalRequests() {
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Facility Blood Requests
+            {t('hospital.facilityRequestsTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Manage your facility's posted requirements and monitor donor coordination
+            {t('hospital.facilityRequestsSub')}
           </p>
         </div>
 
@@ -69,7 +71,7 @@ export default function HospitalRequests() {
             onClick={fetchRequests}
             icon={RefreshCw}
           >
-            Refresh
+            {t('common.refresh')}
           </Button>
           <Button
             variant="primary"
@@ -77,7 +79,7 @@ export default function HospitalRequests() {
             onClick={() => navigate('/hospital/requests/new')}
             icon={PlusCircle}
           >
-            New Request
+            {t('hospital.newRequest')}
           </Button>
         </div>
       </div>
@@ -86,7 +88,7 @@ export default function HospitalRequests() {
       <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-4">
         <div className="w-full md:flex-1">
           <Input
-            placeholder="Search by request code, blood group, or department..."
+            placeholder={t('hospital.searchFacilityReqPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             icon={Search}
@@ -98,12 +100,12 @@ export default function HospitalRequests() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             options={[
-              { value: '', label: 'All Statuses' },
-              { value: 'OPEN', label: 'Open' },
-              { value: 'MATCHING', label: 'Matching' },
-              { value: 'RESPONSES_RECEIVED', label: 'Responses Received' },
-              { value: 'COORDINATING', label: 'Coordinating' },
-              { value: 'FULFILLED', label: 'Fulfilled / Closed' },
+              { value: '', label: t('hospital.allStatuses') },
+              { value: 'OPEN', label: tStatus('OPEN') },
+              { value: 'MATCHING', label: tStatus('MATCHING') },
+              { value: 'RESPONSES_RECEIVED', label: tStatus('RESPONSES_RECEIVED') },
+              { value: 'COORDINATING', label: tStatus('COORDINATING') },
+              { value: 'FULFILLED', label: tStatus('FULFILLED') },
             ]}
           />
         </div>
@@ -116,9 +118,9 @@ export default function HospitalRequests() {
         <ErrorState message={error} onRetry={fetchRequests} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title="No Requests Found"
-          message="No blood coordination requests match your current filters. Post a new request to start matching."
-          actionText="Create Blood Request"
+          title={t('hospital.noFacilityReqTitle')}
+          message={t('hospital.noFacilityReqMsg')}
+          actionText={t('hospital.createRequest')}
           onAction={() => navigate('/hospital/requests/new')}
           icon={Droplet}
         />
@@ -132,7 +134,7 @@ export default function HospitalRequests() {
                     #{r.request_code}
                   </span>
                   <Badge variant={r.urgency === 'CRITICAL' ? 'crimson' : r.urgency === 'HIGH' ? 'rose' : 'neutral'}>
-                    {r.urgency}
+                    {tStatus(r.urgency)}
                   </Badge>
                 </div>
 
@@ -142,8 +144,8 @@ export default function HospitalRequests() {
                       {r.blood_group}{r.rh_factor}
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-slate-900">{r.units_required} Units Required</div>
-                      <div className="text-xs text-slate-500">{r.department} &bull; Required: {r.required_by}</div>
+                      <div className="text-sm font-bold text-slate-900">{r.units_required} {t('hospital.unitsRequired')}</div>
+                      <div className="text-xs text-slate-500">{r.department} &bull; {t('donor.requiredBy')} {r.required_by}</div>
                     </div>
                   </div>
                 </div>
@@ -151,25 +153,25 @@ export default function HospitalRequests() {
                 <div className="flex items-center gap-4 text-xs text-slate-600 py-1">
                   <span className="flex items-center gap-1">
                     <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-                    <strong>{r.potential_matches_count ?? 0}</strong> Matches
+                    <strong>{r.potential_matches_count ?? 0}</strong> {t('hospital.potentialMatches')}
                   </span>
                   <span className="flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-emerald-500" />
-                    <strong>{r.interested_count ?? 0}</strong> Willing
+                    <strong>{r.interested_count ?? 0}</strong> {t('hospital.willingDonors')}
                   </span>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                 <Badge variant="blue" size="sm">
-                  {r.status.replace(/_/g, ' ')}
+                  {tStatus(r.status)}
                 </Badge>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => navigate(`/hospital/requests/${r.id}`)}
                 >
-                  View Details
+                  {t('common.viewDetails')}
                 </Button>
               </div>
             </Card>

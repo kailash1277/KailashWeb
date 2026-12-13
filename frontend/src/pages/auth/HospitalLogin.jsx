@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Logo from '../../assets/Logo';
-import { Mail, Lock, Building2, AlertCircle } from 'lucide-react';
+import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { DEMO_CREDENTIALS } from '../../utils/constants';
 
 export default function HospitalLogin() {
   const { loginHospital } = useAuth();
+  const { t, tMessage } = useLanguage();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export default function HospitalLogin() {
       await loginHospital(email, password);
       navigate('/hospital/dashboard');
     } catch (err) {
-      setError(err.message || 'Failed to login as healthcare facility');
+      setError(tMessage(err.message) || t('validation.loginFailedHospital'));
     } finally {
       setLoading(false);
     }
@@ -37,31 +39,31 @@ export default function HospitalLogin() {
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-3xl border border-slate-200/80 shadow-xl">
-        
+
         {/* Header */}
         <div className="text-center space-y-2">
           <div className="flex justify-center">
             <Logo className="w-12 h-12" />
           </div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Healthcare Facility Sign In
+            {t('auth.hospitalLoginTitle')}
           </h2>
           <p className="text-xs text-slate-500">
-            For hospitals, clinics, and transfusion services
+            {t('auth.hospitalLoginSubtitle')}
           </p>
         </div>
 
         {/* Demo Fill Helper */}
-        <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between">
+        <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between gap-2">
           <div className="text-xs text-blue-900">
-            <span className="font-bold">Demo Account:</span> Example City Hospital
+            <span className="font-bold">{t('auth.demoAccountLabel')}</span> {t('auth.demoHospitalLabel')}
           </div>
           <button
             type="button"
             onClick={fillDemoHospital}
-            className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-white px-2.5 py-1 rounded-lg border border-blue-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer"
+            className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-white px-2.5 py-1 rounded-lg border border-blue-200 shadow-2xs hover:shadow-xs transition-all cursor-pointer shrink-0"
           >
-            Auto-Fill
+            {t('auth.autoFill')}
           </button>
         </div>
 
@@ -74,7 +76,7 @@ export default function HospitalLogin() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Official Facility Email"
+            label={t('auth.officialEmailLabel')}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -84,11 +86,12 @@ export default function HospitalLogin() {
           />
 
           <Input
-            label="Password"
+            label={t('auth.passwordLabel')}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            showPasswordToggle
             placeholder="••••••••"
             icon={Lock}
           />
@@ -100,27 +103,27 @@ export default function HospitalLogin() {
             className="w-full mt-2"
             loading={loading}
           >
-            Sign In to Facility Portal
+            {loading ? t('auth.signingIn') : t('auth.signInHospitalBtn')}
           </Button>
 
-          <div className="text-right">
+          <div className="text-end">
             <Link to="/reset-password?role=HOSPITAL" className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline">
-              Forgot or create new password?
+              {t('auth.forgotPassword')}
             </Link>
           </div>
         </form>
 
         <div className="pt-4 border-t border-slate-100 text-center space-y-3">
           <p className="text-xs text-slate-600">
-            New healthcare facility?{' '}
+            {t('auth.newFacility')}{' '}
             <Link to="/register/hospital" className="font-bold text-blue-600 hover:text-blue-700">
-              Register Facility
+              {t('auth.registerFacilityLink')}
             </Link>
           </p>
           <div className="text-[11px] text-slate-400">
-            Voluntary blood donor?{' '}
+            {t('auth.voluntaryDonor')}{' '}
             <Link to="/login/donor" className="text-rose-600 font-semibold hover:underline">
-              Donor Sign In
+              {t('auth.donorSignInLink')}
             </Link>
           </div>
         </div>

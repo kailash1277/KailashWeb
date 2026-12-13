@@ -1,8 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Button from '../../components/common/Button';
-import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import BloodNetworkVisualization from '../../components/matching/BloodNetworkVisualization';
 import AIMatchPreview from '../../components/matching/AIMatchPreview';
@@ -24,6 +24,7 @@ import {
 export default function HomePage() {
   const navigate = useNavigate();
   const { isHospital } = useAuth();
+  const { t } = useLanguage();
 
   const handleRequestBlood = () => {
     if (isHospital) {
@@ -33,80 +34,82 @@ export default function HomePage() {
     }
   };
 
-  // Demo values clearly marked
   const impactStats = [
-    { label: 'Registered Donors', value: '2,500+', note: 'Demo Metric', icon: Users },
-    { label: 'Healthcare Facilities', value: '120+', note: 'Demo Metric', icon: Building2 },
-    { label: 'Requests Coordinated', value: '850+', note: 'Demo Metric', icon: Activity },
-    { label: 'Community Reach', value: '10,000+', note: 'Demo Metric', icon: Heart }
+    { label: t('home.statDonors'), value: '2,500+', note: t('home.demoMetric'), icon: Users },
+    { label: t('home.statHospitals'), value: '120+', note: t('home.demoMetric'), icon: Building2 },
+    { label: t('home.statRequests'), value: '850+', note: t('home.demoMetric'), icon: Activity },
+    { label: t('home.statReach'), value: '10,000+', note: t('home.demoMetric'), icon: Heart }
   ];
 
   const steps = [
     {
       num: '01',
-      title: 'Register',
-      desc: 'Create your donor or healthcare facility account in under two minutes with medical safety consent.',
+      title: t('home.step1Title'),
+      desc: t('home.step1Desc'),
       icon: Users
     },
     {
       num: '02',
-      title: 'Set Availability / Request',
-      desc: 'Donors toggle availability with one tap. Hospitals initiate standardized blood requirements with urgency levels.',
+      title: t('home.step2Title'),
+      desc: t('home.step2Desc'),
       icon: Activity
     },
     {
       num: '03',
-      title: 'AI-Assisted Matching',
-      desc: 'The deterministic coordination engine scores proximity, availability, intervals, and blood group compatibility.',
+      title: t('home.step3Title'),
+      desc: t('home.step3Desc'),
       icon: Sparkles
     },
     {
       num: '04',
-      title: 'Coordinate & Verify',
-      desc: 'Hospitals request contact, donors approve consent, and clinical teams execute transfusion testing safely.',
+      title: t('home.step4Title'),
+      desc: t('home.step4Desc'),
       icon: CheckCircle2
     }
   ];
 
   const donorFeatures = [
-    { title: 'Simple Registration', desc: 'Fast, secure onboarding with voluntary donor consent.', icon: Users },
-    { title: 'Blood Group Profile', desc: 'Accurate ABO and Rh factor profile stored securely.', icon: Heart },
-    { title: 'Availability Control', desc: 'One-tap toggle when you are available or unavailable to donate.', icon: Activity },
-    { title: 'Relevant Alerts', desc: 'Get notified only when urgent needs match your blood group and city.', icon: BellRing },
-    { title: 'Donation History', desc: 'Maintain records of past blood donations and intervals.', icon: Clock },
-    { title: 'Community Impact', desc: 'Track your participation score and lifesaving voluntary engagement.', icon: Sparkles }
+    { title: t('home.donorFeat1Title'), desc: t('home.donorFeat1Desc'), icon: Users },
+    { title: t('home.donorFeat2Title'), desc: t('home.donorFeat2Desc'), icon: Heart },
+    { title: t('home.donorFeat3Title'), desc: t('home.donorFeat3Desc'), icon: Activity },
+    { title: t('home.donorFeat4Title'), desc: t('home.donorFeat4Desc'), icon: BellRing },
+    { title: t('home.donorFeat5Title'), desc: t('home.donorFeat5Desc'), icon: Clock },
+    { title: t('home.donorFeat6Title'), desc: t('home.donorFeat6Desc'), icon: Sparkles }
   ];
 
   const hospitalFeatures = [
-    { title: 'Create Blood Requests', desc: 'Standardized requests with units, required-by time, and notes.', icon: FileCheck },
-    { title: 'Urgency Priority', desc: 'Mark requests as Critical, High, or Normal to focus coordination.', icon: AlertTriangle },
-    { title: 'Track Live Status', desc: 'Real-time progression from matching to donor response and fulfillment.', icon: Clock },
-    { title: 'View Potential Matches', desc: 'Ranked donor suggestions with coordination scores and match factors.', icon: Sparkles },
-    { title: 'Manage Donor Responses', desc: 'Receive instant responses from willing local donors.', icon: Users },
-    { title: 'Request History & Audit', desc: 'Comprehensive historical logs for regulatory compliance.', icon: Shield }
+    { title: t('home.hospFeat1Title'), desc: t('home.hospFeat1Desc'), icon: FileCheck },
+    { title: t('home.hospFeat2Title'), desc: t('home.hospFeat2Desc'), icon: AlertTriangle },
+    { title: t('home.hospFeat3Title'), desc: t('home.hospFeat3Desc'), icon: Clock },
+    { title: t('home.hospFeat4Title'), desc: t('home.hospFeat4Desc'), icon: Sparkles },
+    { title: t('home.hospFeat5Title'), desc: t('home.hospFeat5Desc'), icon: Users },
+    { title: t('home.hospFeat6Title'), desc: t('home.hospFeat6Desc'), icon: Shield }
   ];
 
   return (
     <div className="space-y-24 pb-20">
-      
+
       {/* 1. HERO SECTION */}
       <section className="relative pt-12 pb-8 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
+
             {/* Left Copy */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="lg:col-span-7 space-y-6 text-center lg:text-start">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-xs font-bold tracking-wide uppercase">
                 <Heart className="w-3.5 h-3.5 fill-rose-600 text-rose-600" />
-                Community Blood Coordination Platform
+                {t('home.heroBadge')}
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.1]">
-                Every Drop Can Find the <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-600 to-red-600">Right Person.</span>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.15]">
+                {t('home.heroTitleStart')}{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-600 to-red-600">
+                  {t('home.heroTitleAccent')}
+                </span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                <strong>OORUM BLOOD</strong> connects willing donors with blood requests from hospitals and clinics through transparent, AI-assisted coordination. Community trust meets intelligent healthcare logistics.
+                {t('home.heroDesc')}
               </p>
 
               {/* Action Buttons */}
@@ -117,7 +120,7 @@ export default function HomePage() {
                   onClick={() => navigate('/register/donor')}
                   className="w-full sm:w-auto shadow-md shadow-rose-600/20"
                 >
-                  Become a Donor
+                  {t('home.ctaDonor')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -125,22 +128,22 @@ export default function HomePage() {
                   onClick={handleRequestBlood}
                   className="w-full sm:w-auto"
                 >
-                  Request Blood (Hospitals)
+                  {t('home.ctaHospital')}
                 </Button>
               </div>
 
-              <div className="pt-2 flex items-center justify-center lg:justify-start gap-4 text-xs text-slate-500">
+              <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs text-slate-500">
                 <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Verified Facilities</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{t('home.trustVerified')}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Privacy-Preserving Contact</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{t('home.trustPrivacy')}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Zero Commercial Intermediaries</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{t('home.trustZeroCommercial')}</span>
                 </div>
               </div>
             </div>
@@ -149,8 +152,12 @@ export default function HomePage() {
             <div className="lg:col-span-5 flex justify-center">
               <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl border border-slate-200/80">
                 <div className="text-center mb-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Live Coordination Network</div>
-                  <div className="text-sm font-semibold text-slate-800">Donor &bull; AI Coordination &bull; Facility</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {t('home.networkHubTitle')}
+                  </div>
+                  <div className="text-sm font-semibold text-slate-800">
+                    {t('home.networkHubSubtitle')}
+                  </div>
                 </div>
                 <BloodNetworkVisualization />
               </div>
@@ -190,12 +197,12 @@ export default function HomePage() {
       {/* 3. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-2">
-          <Badge variant="rose">Simple &bull; Transparent &bull; Safe</Badge>
+          <Badge variant="rose">{t('home.howBadge')}</Badge>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            How OORUM BLOOD Works
+            {t('home.howTitle')}
           </h2>
           <p className="text-slate-600 text-sm sm:text-base">
-            A reliable 4-step workflow engineered to expedite voluntary coordination while strictly upholding medical protocol.
+            {t('home.howSubtitle')}
           </p>
         </div>
 
@@ -233,14 +240,14 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-br from-rose-50/70 via-white to-rose-50/30 rounded-3xl p-8 sm:p-12 border border-rose-100 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            
+
             <div className="lg:col-span-5 space-y-5">
-              <Badge variant="crimson">For Voluntary Donors</Badge>
+              <Badge variant="crimson">{t('home.donorBadge')}</Badge>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                Your willingness can become someone's hope.
+                {t('home.donorTitle')}
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed">
-                Register as a potential donor and receive relevant blood donation requests based on your profile, city, and active availability. You remain completely in control.
+                {t('home.donorDesc')}
               </p>
               <div className="pt-2">
                 <Button
@@ -249,7 +256,7 @@ export default function HomePage() {
                   onClick={() => navigate('/register/donor')}
                   icon={ArrowRight}
                 >
-                  Become a Donor
+                  {t('home.ctaDonor')}
                 </Button>
               </div>
             </div>
@@ -277,16 +284,16 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-8 sm:p-12 border border-slate-800 shadow-xl">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            
+
             <div className="lg:col-span-5 space-y-5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold uppercase tracking-wider border border-blue-500/30">
-                Authorized Healthcare Facilities
+                {t('home.hospitalBadge')}
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                Coordinate blood requests faster.
+                {t('home.hospitalTitle')}
               </h2>
               <p className="text-slate-400 text-sm leading-relaxed">
-                Hospitals and clinics can post verified blood requests and identify potential community donors through deterministic, AI-assisted matching within minutes.
+                {t('home.hospitalDesc')}
               </p>
               <div className="pt-2">
                 <Button
@@ -295,7 +302,7 @@ export default function HomePage() {
                   onClick={() => navigate('/register/hospital')}
                   icon={ArrowRight}
                 >
-                  Register Hospital / Clinic
+                  {t('home.registerFacilityBtn')}
                 </Button>
               </div>
             </div>
@@ -324,15 +331,15 @@ export default function HomePage() {
         <div className="bg-red-600 text-white rounded-3xl p-8 sm:p-12 shadow-xl shadow-red-600/20 text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold uppercase tracking-wider">
             <AlertTriangle className="w-4 h-4" />
-            Hospital Blood Coordination
+            {t('home.emergencyBadge')}
           </div>
 
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight max-w-xl mx-auto">
-            Need Blood Urgently?
+            {t('home.emergencyTitle')}
           </h2>
 
           <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Create an official blood request now to trigger automated AI matching across verified local voluntary donors.
+            {t('home.emergencyDesc')}
           </p>
 
           <div className="pt-2">
@@ -342,12 +349,12 @@ export default function HomePage() {
               onClick={handleRequestBlood}
               className="bg-slate-950 hover:bg-slate-900 text-white"
             >
-              Create Blood Request (Hospitals)
+              {t('home.createRequestBtn')}
             </Button>
           </div>
 
           <p className="text-xs text-red-100 max-w-lg mx-auto pt-2">
-            * For critical trauma emergencies, healthcare facilities should continue to follow their established emergency blood bank and transfusion protocols.
+            {t('home.emergencyNote')}
           </p>
         </div>
       </section>

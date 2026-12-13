@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
-import { Activity, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Activity, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 export default function DonorAvailability() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [isAvailable, setIsAvailable] = useState(true);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
@@ -17,7 +19,7 @@ export default function DonorAvailability() {
       try {
         const data = await api.getDonorAvailability();
         setIsAvailable(data.is_available);
-        setMessage(data.message);
+        setMessage(data.message || '');
       } catch (err) {
         console.error("Failed to load availability:", err);
       } finally {
@@ -33,9 +35,9 @@ export default function DonorAvailability() {
       const newStatus = !isAvailable;
       const res = await api.updateDonorAvailability(newStatus);
       setIsAvailable(res.is_available);
-      setMessage(res.message);
+      setMessage(res.message || '');
     } catch (err) {
-      alert(err.message || 'Failed to update availability');
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setUpdating(false);
     }
@@ -53,10 +55,10 @@ export default function DonorAvailability() {
     <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-          Donor Availability Control
+          {t('donor.availabilityControlTitle')}
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Control whether you are currently ready to receive blood donation requests
+          {t('donor.availabilityControlSub')}
         </p>
       </div>
 
@@ -67,11 +69,11 @@ export default function DonorAvailability() {
             <div className="flex items-center gap-2">
               <Activity className="w-5 h-5 text-rose-600" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Current Status
+                {t('donor.currentStatus')}
               </span>
             </div>
             <Badge variant={isAvailable ? 'emerald' : 'neutral'} size="md">
-              {isAvailable ? 'AVAILABLE' : 'UNAVAILABLE'}
+              {isAvailable ? tStatus('AVAILABLE') : tStatus('UNAVAILABLE')}
             </Badge>
           </div>
 
@@ -83,11 +85,11 @@ export default function DonorAvailability() {
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              {isAvailable ? "You are marked AVAILABLE" : "You are marked UNAVAILABLE"}
+              {isAvailable ? t('donor.markedAvailable') : t('donor.markedUnavailable')}
             </h2>
 
             <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              {message}
+              {tMessage(message)}
             </p>
           </div>
 
@@ -99,7 +101,7 @@ export default function DonorAvailability() {
               onClick={handleToggle}
               loading={updating}
             >
-              {isAvailable ? 'Pause Availability (Mark Unavailable)' : 'Activate Availability (Mark Available)'}
+              {isAvailable ? t('donor.pauseAvailabilityBtn') : t('donor.activateAvailabilityBtn')}
             </Button>
           </div>
         </div>
@@ -110,20 +112,20 @@ export default function DonorAvailability() {
         <Card className="p-5 space-y-2 bg-emerald-50/40 border-emerald-100">
           <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>When to stay AVAILABLE</span>
+            <span>{t('donor.whenAvailableTitle')}</span>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
-            When you feel in good health, are between 18 and 65 years old, meet standard weight guidelines, and have not donated whole blood in the last 90 days.
+            {t('donor.whenAvailableDesc')}
           </p>
         </Card>
 
         <Card className="p-5 space-y-2 bg-slate-50 border-slate-200">
           <div className="flex items-center gap-2 text-slate-800 font-bold text-sm">
             <AlertTriangle className="w-4 h-4 text-slate-500" />
-            <span>When to switch to UNAVAILABLE</span>
+            <span>{t('donor.whenUnavailableTitle')}</span>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
-            If you have a fever, are currently taking antibiotics, traveled recently to restricted areas, received a tattoo recently, or are traveling out of town.
+            {t('donor.whenUnavailableDesc')}
           </p>
         </Card>
       </div>

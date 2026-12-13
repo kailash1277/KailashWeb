@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard,
   Activity,
@@ -9,30 +10,30 @@ import {
   Bell,
   User,
   PlusCircle,
-  Users,
-  Building2
+  Users
 } from 'lucide-react';
 
 export default function MobileBottomNav() {
-  const { user, isAuthenticated, isDonor, isHospital } = useAuth();
+  const { isAuthenticated, isHospital } = useAuth();
   const { unreadCount } = useNotifications();
+  const { t } = useLanguage();
 
   if (!isAuthenticated) return null;
 
   const donorTabs = [
-    { label: 'Home', path: '/donor/dashboard', icon: LayoutDashboard },
-    { label: 'Status', path: '/donor/availability', icon: Activity },
-    { label: 'Requests', path: '/donor/requests', icon: Droplet },
-    { label: 'Alerts', path: '/donor/notifications', icon: Bell, badge: unreadCount },
-    { label: 'Profile', path: '/donor/profile', icon: User },
+    { label: t('mobileNav.home'), path: '/donor/dashboard', icon: LayoutDashboard },
+    { label: t('mobileNav.status'), path: '/donor/availability', icon: Activity },
+    { label: t('mobileNav.requests'), path: '/donor/requests', icon: Droplet },
+    { label: t('mobileNav.alerts'), path: '/donor/notifications', icon: Bell, badge: unreadCount },
+    { label: t('mobileNav.profile'), path: '/donor/profile', icon: User },
   ];
 
   const hospitalTabs = [
-    { label: 'Home', path: '/hospital/dashboard', icon: LayoutDashboard },
-    { label: 'New', path: '/hospital/requests/new', icon: PlusCircle },
-    { label: 'Requests', path: '/hospital/requests', icon: Droplet },
-    { label: 'Matches', path: '/hospital/matches', icon: Users },
-    { label: 'Alerts', path: '/hospital/notifications', icon: Bell, badge: unreadCount },
+    { label: t('mobileNav.home'), path: '/hospital/dashboard', icon: LayoutDashboard },
+    { label: t('mobileNav.new'), path: '/hospital/requests/new', icon: PlusCircle },
+    { label: t('mobileNav.requests'), path: '/hospital/requests', icon: Droplet },
+    { label: t('mobileNav.matches'), path: '/hospital/matches', icon: Users },
+    { label: t('mobileNav.alerts'), path: '/hospital/notifications', icon: Bell, badge: unreadCount },
   ];
 
   const tabs = isHospital ? hospitalTabs : donorTabs;
@@ -55,12 +56,12 @@ export default function MobileBottomNav() {
               <div className="relative">
                 <Icon className="w-5 h-5" />
                 {tab.badge > 0 && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -end-2 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
                     {tab.badge > 9 ? '9+' : tab.badge}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] mt-0.5">{tab.label}</span>
+              <span className="text-[10px] mt-0.5 truncate max-w-[60px]">{tab.label}</span>
             </NavLink>
           );
         })}

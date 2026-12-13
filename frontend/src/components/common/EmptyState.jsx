@@ -1,24 +1,27 @@
 import React from 'react';
-import { Inbox, FileQuestion } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import Button from './Button';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function EmptyState({
-  title = "No Data Available",
-  message = "There are no records to display at this time.",
+  title,
+  message,
   actionText,
   onAction,
   icon: Icon = Inbox
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="flex flex-col items-center justify-center p-10 text-center bg-white border border-dashed border-slate-200 rounded-2xl">
       <div className="w-14 h-14 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 mb-4 shadow-inner">
         <Icon className="w-7 h-7" />
       </div>
       <h4 className="text-base font-bold text-slate-800 mb-1">
-        {title}
+        {title || t('common.noDataTitle')}
       </h4>
       <p className="text-sm text-slate-500 max-w-sm mb-5 leading-relaxed">
-        {message}
+        {message || t('common.noDataMessage')}
       </p>
       {actionText && onAction && (
         <Button variant="primary" size="sm" onClick={onAction}>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -10,22 +10,18 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import {
-  Activity,
   Heart,
   Droplet,
   Clock,
   Sparkles,
   PhoneCall,
   CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  PlusCircle
+  ArrowRight
 } from 'lucide-react';
-import { CLINICAL_DISCLAIMER } from '../../utils/constants';
 
 export default function DonorDashboard() {
-  const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, tStatus, tMessage } = useLanguage();
 
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
@@ -52,7 +48,7 @@ export default function DonorDashboard() {
       setImpact(impData);
     } catch (err) {
       console.error("Dashboard load failed:", err);
-      setError(err.message || "Failed to load dashboard data");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -70,7 +66,7 @@ export default function DonorDashboard() {
       await api.updateDonorAvailability(newStatus);
       setProfile(prev => ({ ...prev, is_available: newStatus }));
     } catch (err) {
-      alert(err.message || "Failed to update availability");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setTogglingAvailability(false);
     }
@@ -83,11 +79,10 @@ export default function DonorDashboard() {
       setRequests(prev =>
         prev.map(r => r.id === requestId ? { ...r, my_response: status } : r)
       );
-      // Reload impact stats
       const newImpact = await api.getDonorImpact();
       setImpact(newImpact);
     } catch (err) {
-      alert(err.message || "Failed to submit response");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setRespondingId(null);
     }
@@ -100,7 +95,7 @@ export default function DonorDashboard() {
         prev.map(c => c.id === contactId ? { ...c, status } : c)
       );
     } catch (err) {
-      alert(err.message || "Failed to record contact decision");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     }
   };
 
@@ -125,15 +120,15 @@ export default function DonorDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-8">
-      
+
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Welcome back, {profile?.full_name || 'Donor'}
+            {t('donor.welcomeBack', { name: profile?.full_name || tStatus('DONOR') })}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Service Zone: <strong>{profile?.area}, {profile?.city}</strong> &bull; Blood Group: <strong>{profile?.blood_group}{profile?.rh_factor}</strong>
+            {t('donor.serviceZone')} <strong>{profile?.area}, {profile?.city}</strong> &bull; {t('donor.bloodGroup')} <strong>{profile?.blood_group}{profile?.rh_factor}</strong>
           </p>
         </div>
 
@@ -144,7 +139,7 @@ export default function DonorDashboard() {
             onClick={() => navigate('/donor/history')}
             icon={Clock}
           >
-            Donation History
+            {t('donor.donationHistory')}
           </Button>
           <Button
             variant="primary"
@@ -152,52 +147,55 @@ export default function DonorDashboard() {
             onClick={() => navigate('/donor/requests')}
             icon={Droplet}
           >
-            Browse Requests
+            {t('donor.browseRequests')}
           </Button>
         </div>
       </div>
 
-      {/* SECTION 19: LARGE DONOR AVAILABILITY STATUS CARD */}
+      {/* LARGE DONOR AVAILABILITY STATUS CARD */}
       <Card className="border-2 border-slate-200/80 p-6 sm:p-8 relative overflow-hidden bg-gradient-to-r from-white to-slate-50">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-xl">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Donor Availability Status
+                {t('donor.availabilityStatus')}
               </span>
               <Badge variant={profile?.is_available ? 'emerald' : 'neutral'} size="sm">
-                {profile?.is_available ? 'AVAILABLE' : 'UNAVAILABLE'}
+                {profile?.is_available ? tStatus('AVAILABLE') : tStatus('UNAVAILABLE')}
               </Badge>
             </div>
             <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
               {profile?.is_available
-                ? "You may receive relevant blood donation requests."
-                : "You won't receive new donation coordination requests while unavailable."}
+                ? t('donor.availableTitle')
+                : t('donor.unavailableTitle')}
             </h3>
             <p className="text-xs sm:text-sm text-slate-500">
               {profile?.is_available
-                ? "Your profile is active in AI matching for healthcare facilities in Chennai. Toggle off anytime you feel unwell, travel, or are unable to donate."
-                : "Your status is currently set to paused. Local hospitals will not match or contact you until you toggle back to available."}
+                ? t('donor.availableDesc', { city: profile?.city || '' })
+                : t('donor.unavailableDesc')}
             </p>
           </div>
 
           {/* Large Toggle Switch */}
           <div className="flex flex-col items-center sm:items-end flex-shrink-0">
-            <button
-              onClick={handleToggleAvailability}
-              disabled={togglingAvailability}
-              className={`relative inline-flex h-10 w-20 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 ${
-                profile?.is_available ? 'bg-emerald-600' : 'bg-slate-300'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-9 w-9 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                  profile?.is_available ? 'translate-x-10' : 'translate-x-0'
+            <div dir="ltr">
+              <button
+                type="button"
+                onClick={handleToggleAvailability}
+                disabled={togglingAvailability}
+                className={`relative inline-flex h-10 w-20 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 ${
+                  profile?.is_available ? 'bg-emerald-600' : 'bg-slate-300'
                 }`}
-              />
-            </button>
+              >
+                <span
+                  className={`pointer-events-none inline-block h-9 w-9 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                    profile?.is_available ? 'translate-x-10' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
             <span className="text-[11px] font-bold text-slate-500 mt-1.5">
-              Click to {profile?.is_available ? 'Pause' : 'Activate'}
+              {profile?.is_available ? t('donor.clickToPause') : t('donor.clickToActivate')}
             </span>
           </div>
         </div>
@@ -209,7 +207,7 @@ export default function DonorDashboard() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Pending Contact Requests ({pendingContactRequests.length})
+              {t('donor.pendingContactRequests', { count: pendingContactRequests.length })}
             </h3>
           </div>
 
@@ -222,14 +220,14 @@ export default function DonorDashboard() {
                       <span className="font-mono text-xs font-bold bg-white px-2 py-0.5 rounded border border-rose-200 text-rose-700">
                         #{cr.request_code}
                       </span>
-                      <Badge variant="crimson" size="sm">{cr.urgency}</Badge>
+                      <Badge variant="crimson" size="sm">{tStatus(cr.urgency)}</Badge>
                       <Badge variant="rose" size="sm">{cr.blood_group}</Badge>
                     </div>
                     <div className="text-sm font-bold text-slate-900 pt-0.5">
-                      {cr.hospital_name} has requested to contact you
+                      {t('donor.requestedToContact', { hospital: cr.hospital_name })}
                     </div>
                     <p className="text-xs text-slate-600">
-                      If you allow contact, your phone number will be shared securely with this facility's transfusion team.
+                      {t('donor.allowContactHelp')}
                     </p>
                   </div>
 
@@ -239,7 +237,7 @@ export default function DonorDashboard() {
                       size="sm"
                       onClick={() => handleContactDecision(cr.id, 'DECLINED')}
                     >
-                      Decline
+                      {t('donor.decline')}
                     </Button>
                     <Button
                       variant="primary"
@@ -247,7 +245,7 @@ export default function DonorDashboard() {
                       onClick={() => handleContactDecision(cr.id, 'APPROVED')}
                       icon={PhoneCall}
                     >
-                      Allow Contact
+                      {t('donor.allowContact')}
                     </Button>
                   </div>
                 </div>
@@ -268,7 +266,7 @@ export default function DonorDashboard() {
               {impact?.requests_responded_to ?? 0}
             </div>
             <div className="text-xs text-slate-500 font-medium">
-              Requests Responded To
+              {t('donor.requestsResponded')}
             </div>
           </div>
         </Card>
@@ -282,7 +280,7 @@ export default function DonorDashboard() {
               {impact?.donation_records ?? 0}
             </div>
             <div className="text-xs text-slate-500 font-medium">
-              Donation Records On File
+              {t('donor.donationRecords')}
             </div>
           </div>
         </Card>
@@ -296,7 +294,7 @@ export default function DonorDashboard() {
               {impact?.participation_score ?? 0}
             </div>
             <div className="text-xs text-slate-500 font-medium">
-              Community Participation Score
+              {t('donor.participationScore')}
             </div>
           </div>
         </Card>
@@ -304,13 +302,13 @@ export default function DonorDashboard() {
 
       {/* ACTIVE BLOOD REQUESTS FEED */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Active Blood Coordination Requests
+              {t('donor.activeRequestsFeed')}
             </h2>
             <p className="text-xs text-slate-500">
-              Filtered for theoretical compatibility with your blood group ({profile?.blood_group}{profile?.rh_factor})
+              {t('donor.filteredForBlood', { blood: `${profile?.blood_group || ''}${profile?.rh_factor || ''}` })}
             </p>
           </div>
           <Button
@@ -319,14 +317,14 @@ export default function DonorDashboard() {
             onClick={() => navigate('/donor/requests')}
             icon={ArrowRight}
           >
-            View All
+            {t('common.viewAll')}
           </Button>
         </div>
 
         {requests.length === 0 ? (
           <EmptyState
-            title="No Active Requests Matching Your Profile"
-            message="There are currently no urgent blood requests in your service area. We will notify you when a healthcare facility requires your blood group."
+            title={t('donor.noActiveRequestsTitle')}
+            message={t('donor.noActiveRequestsMsg')}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -347,7 +345,7 @@ export default function DonorDashboard() {
       <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 text-xs text-slate-500 flex items-start gap-2.5">
         <CheckCircle2 className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong>Community Participation Note:</strong> {CLINICAL_DISCLAIMER}
+          <strong>{t('donor.participationNote')}</strong> {t('footer.clinicalDisclaimer')}
         </p>
       </div>
 

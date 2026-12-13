@@ -2,35 +2,25 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
-import Card from '../../components/common/Card';
 import AIMatchPreview from '../../components/matching/AIMatchPreview';
-import {
-  Users,
-  Building2,
-  Sparkles,
-  ShieldCheck,
-  CheckCircle2,
-  Heart,
-  PhoneCall,
-  Activity,
-  ArrowRight
-} from 'lucide-react';
-import { CLINICAL_DISCLAIMER } from '../../utils/constants';
+import { ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function HowItWorksPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-      
+
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
-        <Badge variant="rose">Transparent &bull; Ethical &bull; Clinical Safety</Badge>
+        <Badge variant="rose">{t('howItWorks.badge')}</Badge>
         <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">
-          How OORUM BLOOD Works
+          {t('howItWorks.title')}
         </h1>
         <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-          Bridging community willingness with critical healthcare requirements through responsible AI-assisted matching.
+          {t('howItWorks.subtitle')}
         </p>
       </div>
 
@@ -44,14 +34,14 @@ export default function HowItWorksPage() {
             </span>
           </div>
           <div className="md:col-span-7 space-y-2">
-            <h3 className="text-xl font-bold text-slate-900">Voluntary Registration & Consent</h3>
+            <h3 className="text-xl font-bold text-slate-900">{t('howItWorks.s1Title')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Donors register voluntarily with their ABO and Rh factor information. During registration, donors explicitly authorize coordination notifications while acknowledging that registration does not constitute medical eligibility. Healthcare facilities submit official license credentials which undergo administrative review before full coordination rights are granted.
+              {t('howItWorks.s1Desc')}
             </p>
           </div>
           <div className="md:col-span-3 flex justify-start md:justify-end">
             <Button variant="outline" size="sm" onClick={() => navigate('/register/donor')}>
-              Register Donor
+              {t('howItWorks.s1Btn')}
             </Button>
           </div>
         </div>
@@ -64,14 +54,14 @@ export default function HowItWorksPage() {
             </span>
           </div>
           <div className="md:col-span-7 space-y-2">
-            <h3 className="text-xl font-bold text-slate-900">Blood Need Specification & Urgency Classification</h3>
+            <h3 className="text-xl font-bold text-slate-900">{t('howItWorks.s2Title')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              When a clinical need arises, authorized healthcare personnel create a standardized blood request specifying blood group, units, required-by timeframe, hospital department, and urgency level (Critical, High, Normal). This triggers immediate candidate evaluation across the active donor registry.
+              {t('howItWorks.s2Desc')}
             </p>
           </div>
           <div className="md:col-span-3 flex justify-start md:justify-end">
             <Button variant="outline" size="sm" onClick={() => navigate('/login/hospital')}>
-              Hospital Portal
+              {t('howItWorks.s2Btn')}
             </Button>
           </div>
         </div>
@@ -84,13 +74,13 @@ export default function HowItWorksPage() {
             </span>
           </div>
           <div className="md:col-span-7 space-y-2">
-            <h3 className="text-xl font-bold text-slate-900">Multi-Factor Deterministic AI Matching</h3>
+            <h3 className="text-xl font-bold text-slate-900">{t('howItWorks.s3Title')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              The coordination engine evaluates candidate donors using centralized clinical matrices. Factors considered include theoretical ABO/Rh compatibility, current availability status, minimum donation interval compliance (90+ days), geographic service zone, and community responsiveness. It generates a <em>Coordination Score</em>—never a medical guarantee.
+              {t('howItWorks.s3Desc')}
             </p>
           </div>
           <div className="md:col-span-3 flex justify-start md:justify-end">
-            <Badge variant="purple">Deterministic Rules</Badge>
+            <Badge variant="purple">{t('howItWorks.s3Badge')}</Badge>
           </div>
         </div>
 
@@ -102,13 +92,13 @@ export default function HowItWorksPage() {
             </span>
           </div>
           <div className="md:col-span-7 space-y-2">
-            <h3 className="text-xl font-bold text-slate-900">Privacy-Preserving Contact & Clinical Transfusion Testing</h3>
+            <h3 className="text-xl font-bold text-slate-900">{t('howItWorks.s4Title')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              To protect donor privacy, phone numbers are never publicly broadcast. The hospital requests contact authorization, and only upon the donor's affirmative consent are direct coordination phone lines unlocked. Once at the hospital, medical staff conduct routine crossmatching, donor screening, and hemoglobin checks according to statutory blood safety standards.
+              {t('howItWorks.s4Desc')}
             </p>
           </div>
           <div className="md:col-span-3 flex justify-start md:justify-end">
-            <Badge variant="emerald">Consent Protected</Badge>
+            <Badge variant="emerald">{t('howItWorks.s4Badge')}</Badge>
           </div>
         </div>
       </div>
@@ -120,12 +110,12 @@ export default function HowItWorksPage() {
       <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 sm:p-8 flex items-start gap-4 text-amber-900">
         <ShieldCheck className="w-6 h-6 text-amber-700 flex-shrink-0 mt-1" />
         <div className="space-y-1 text-sm">
-          <h4 className="font-bold text-base text-amber-950">Strict Medical Boundary Policy</h4>
+          <h4 className="font-bold text-base text-amber-950">{t('howItWorks.policyTitle')}</h4>
           <p className="leading-relaxed">
-            {CLINICAL_DISCLAIMER}
+            {t('footer.clinicalDisclaimer')}
           </p>
           <p className="text-xs text-amber-800 pt-1">
-            OORUM BLOOD does not replace clinical pathology laboratories, hospital blood banks, or accredited transfusion medicine specialists.
+            {t('howItWorks.policySub')}
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNotifications } from '../../context/NotificationContext';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -8,17 +9,18 @@ import { Bell, CheckCheck, Clock, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function DonorNotifications() {
-  const { notifications, loading, markAsRead, markAllAsRead, refresh } = useNotifications();
+  const { notifications, markAsRead, markAllAsRead } = useNotifications();
+  const { t, tMessage } = useLanguage();
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Notification Center
+            {t('donor.notifTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Real-time updates on potential blood donation needs and coordination messages
+            {t('donor.notifSub')}
           </p>
         </div>
 
@@ -30,7 +32,7 @@ export default function DonorNotifications() {
               onClick={markAllAsRead}
               icon={CheckCheck}
             >
-              Mark All Read
+              {t('donor.markAllRead')}
             </Button>
           </div>
         )}
@@ -38,8 +40,8 @@ export default function DonorNotifications() {
 
       {notifications.length === 0 ? (
         <EmptyState
-          title="No Notifications Yet"
-          message="You are all caught up! You will receive notifications here when a local blood request matches your profile or a hospital contacts you."
+          title={t('donor.noNotifsTitle')}
+          message={t('donor.noNotifsMsg')}
           icon={Bell}
         />
       ) : (
@@ -55,7 +57,7 @@ export default function DonorNotifications() {
                 <div className="space-y-1.5 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-900">
-                      {n.title}
+                      {tMessage(n.title)}
                     </span>
                     {!n.read && (
                       <span className="w-2 h-2 rounded-full bg-rose-600"></span>
@@ -66,7 +68,7 @@ export default function DonorNotifications() {
                   </div>
 
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {n.message}
+                    {tMessage(n.message)}
                   </p>
 
                   <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-400">
@@ -80,7 +82,7 @@ export default function DonorNotifications() {
                         to={n.link}
                         className="font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1"
                       >
-                        <span>View Details</span>
+                        <span>{t('common.viewDetails')}</span>
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     )}
@@ -89,11 +91,12 @@ export default function DonorNotifications() {
 
                 {!n.read && (
                   <button
+                    type="button"
                     onClick={() => markAsRead(n.id)}
                     className="text-xs text-slate-400 hover:text-slate-700 flex-shrink-0 p-1 hover:bg-slate-100 rounded-lg cursor-pointer"
-                    title="Mark as read"
+                    title={t('donor.markRead')}
                   >
-                    Mark read
+                    {t('donor.markRead')}
                   </button>
                 )}
               </div>

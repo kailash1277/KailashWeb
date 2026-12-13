@@ -1,6 +1,9 @@
 import React from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Logo({ className = "w-8 h-8", showText = true, textDark = true, subtitle = true }) {
+  const { t } = useLanguage();
+
   return (
     <div className="flex items-center gap-3 select-none">
       <div className={`relative flex-shrink-0 ${className}`}>
@@ -36,7 +39,7 @@ export default function Logo({ className = "w-8 h-8", showText = true, textDark 
           </div>
           {subtitle && (
             <span className={`text-[10px] tracking-wider uppercase font-semibold mt-0.5 ${textDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              Every Drop. One Community.
+              {t('common.taglineShort')}
             </span>
           )}
         </div>

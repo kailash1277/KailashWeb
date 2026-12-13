@@ -1,7 +1,9 @@
 import React from 'react';
 import { Users, Building2, Sparkles, Droplet, Stethoscope } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function BloodNetworkVisualization() {
+  const { t, tStatus } = useLanguage();
   return (
     <div className="relative w-full max-w-lg aspect-square mx-auto flex items-center justify-center p-4">
       {/* Outer Pulse Rings */}
@@ -14,8 +16,8 @@ export default function BloodNetworkVisualization() {
         <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center mb-1 animate-pulse">
           <Sparkles className="w-5 h-5 text-rose-100" />
         </div>
-        <span className="text-[11px] font-black tracking-wider uppercase">OORUM AI</span>
-        <span className="text-[9px] text-rose-200 font-medium">Coordination Hub</span>
+        <span className="text-[11px] font-black tracking-wider uppercase">{t('common.appName')}</span>
+        <span className="text-[9px] text-rose-200 font-medium">{tStatus('MATCHING')}</span>
       </div>
 
       {/* Connected Node 1: Voluntary Donor (Top Left) */}
@@ -24,7 +26,7 @@ export default function BloodNetworkVisualization() {
           <Droplet className="w-6 h-6 fill-rose-600" />
         </div>
         <span className="mt-1 text-[11px] font-bold text-slate-800 bg-white/90 px-2 py-0.5 rounded-full border border-slate-100">
-          Donor O+
+          {tStatus('DONOR')} O+
         </span>
       </div>
 
@@ -34,7 +36,7 @@ export default function BloodNetworkVisualization() {
           <Droplet className="w-6 h-6 fill-rose-600" />
         </div>
         <span className="mt-1 text-[11px] font-bold text-slate-800 bg-white/90 px-2 py-0.5 rounded-full border border-slate-100">
-          Donor A+
+          {tStatus('DONOR')} A+
         </span>
       </div>
 
@@ -44,7 +46,7 @@ export default function BloodNetworkVisualization() {
           <Users className="w-6 h-6" />
         </div>
         <span className="mt-1 text-[11px] font-bold text-emerald-700 bg-white/90 px-2 py-0.5 rounded-full border border-slate-100">
-          Donor O- (Universal)
+          {tStatus('DONOR')} O-
         </span>
       </div>
 
@@ -54,7 +56,7 @@ export default function BloodNetworkVisualization() {
           <Building2 className="w-6 h-6" />
         </div>
         <span className="mt-1 text-[11px] font-bold text-slate-800 bg-white/90 px-2 py-0.5 rounded-full border border-slate-100">
-          City Hospital
+          {tStatus('HOSPITAL')}
         </span>
       </div>
 
@@ -64,7 +66,7 @@ export default function BloodNetworkVisualization() {
           <Stethoscope className="w-6 h-6" />
         </div>
         <span className="mt-1 text-[11px] font-bold text-slate-800 bg-white/90 px-2 py-0.5 rounded-full border border-slate-100">
-          Trauma Care
+          {t('admin.facility')}
         </span>
       </div>
 

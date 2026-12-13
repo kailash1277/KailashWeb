@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function Input({
   label,
@@ -13,9 +14,11 @@ export default function Input({
   ...props
 }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const { t } = useLanguage();
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
   const isPasswordField = type === 'password' && showPasswordToggle;
   const resolvedType = isPasswordField ? (passwordVisible ? 'text' : 'password') : type;
+  const toggleLabel = passwordVisible ? t('common.hidePassword') : t('common.showPassword');
 
   return (
     <div className="w-full">
@@ -26,7 +29,7 @@ export default function Input({
       )}
       <div className="relative rounded-xl">
         {Icon && (
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400">
             <Icon className="w-4 h-4" />
           </div>
         )}
@@ -34,9 +37,9 @@ export default function Input({
           id={inputId}
           type={resolvedType}
           className={`w-full rounded-xl border transition-all text-sm py-2.5 px-3.5 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 disabled:bg-slate-50 disabled:text-slate-500 ${
-            Icon ? 'pl-10' : ''
+            Icon ? 'ps-10' : ''
           } ${
-            isPasswordField ? 'pr-10' : ''
+            isPasswordField ? 'pe-10' : ''
           } ${
             error
               ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
@@ -48,9 +51,9 @@ export default function Input({
           <button
             type="button"
             onClick={() => setPasswordVisible((prev) => !prev)}
-            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
-            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-            title={passwordVisible ? 'Hide password' : 'Show password'}
+            className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
+            aria-label={toggleLabel}
+            title={toggleLabel}
             tabIndex={-1}
           >
             {passwordVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

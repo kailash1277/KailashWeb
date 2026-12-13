@@ -4,11 +4,13 @@ import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Logo from '../../assets/Logo';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import { Mail, Lock, Phone, FileCheck, AlertCircle, CheckCircle2, User, Building2 } from 'lucide-react';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') === 'HOSPITAL' ? 'HOSPITAL' : 'DONOR';
+  const { t, tMessage } = useLanguage();
 
   const [role, setRole] = useState(initialRole);
   const [email, setEmail] = useState('');
@@ -34,12 +36,12 @@ export default function ResetPassword() {
     setSuccess('');
 
     if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters long.');
+      setError(t('validation.passwordMinLength'));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
+      setError(t('validation.passwordsNoMatch'));
       return;
     }
 
@@ -51,12 +53,12 @@ export default function ResetPassword() {
         verification_value: verificationValue,
         new_password: newPassword
       });
-      setSuccess(res.message || 'New password created successfully. You can now sign in.');
+      setSuccess(tMessage(res.message) || t('common.settingsSaved'));
       setVerificationValue('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setError(err.message || 'Could not reset password.');
+      setError(tMessage(err.message) || t('validation.resetFailed'));
     } finally {
       setLoading(false);
     }
@@ -70,10 +72,10 @@ export default function ResetPassword() {
             <Logo className="w-12 h-12" />
           </div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Create New Password
+            {t('auth.resetTitle')}
           </h2>
           <p className="text-xs text-slate-500">
-            Verify your registered account details to set a new password
+            {t('auth.resetSubtitle')}
           </p>
         </div>
 
@@ -89,7 +91,7 @@ export default function ResetPassword() {
             }`}
           >
             <User className="w-3.5 h-3.5" />
-            <span>Donor</span>
+            <span>{t('auth.donorRole')}</span>
           </button>
           <button
             type="button"
@@ -101,7 +103,7 @@ export default function ResetPassword() {
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
-            <span>Hospital</span>
+            <span>{t('auth.hospitalRole')}</span>
           </button>
         </div>
 
@@ -123,7 +125,7 @@ export default function ResetPassword() {
                 to={isHospital ? '/login/hospital' : '/login/donor'}
                 className={`font-bold underline ${isHospital ? 'text-blue-700' : 'text-rose-700'}`}
               >
-                Go to {isHospital ? 'Hospital Sign In' : 'Donor Sign In'}
+                {isHospital ? t('auth.goToHospitalSignIn') : t('auth.goToDonorSignIn')}
               </Link>
             </div>
           </div>
@@ -131,7 +133,7 @@ export default function ResetPassword() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label={isHospital ? 'Official Facility Email' : 'Registered Email'}
+            label={isHospital ? t('auth.officialEmailLabel') : t('auth.registeredEmail')}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -141,32 +143,34 @@ export default function ResetPassword() {
           />
 
           <Input
-            label={isHospital ? 'State Medical / License Number' : 'Registered Mobile Number'}
+            label={isHospital ? t('auth.medicalLicense') : t('auth.registeredMobile')}
             type={isHospital ? 'text' : 'tel'}
             value={verificationValue}
             onChange={(e) => setVerificationValue(e.target.value)}
             required
-            placeholder={isHospital ? 'TN-MED-CHN-2024-XXXX' : '+91 98401 23456'}
+            placeholder={isHospital ? 'MED-REG-2026-XXXX' : '+91 98401 23456'}
             icon={isHospital ? FileCheck : Phone}
           />
 
           <Input
-            label="New Password"
+            label={t('auth.newPassword')}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
-            placeholder="Minimum 6 characters"
+            showPasswordToggle
+            placeholder={t('auth.min6Chars')}
             icon={Lock}
           />
 
           <Input
-            label="Confirm New Password"
+            label={t('auth.confirmNewPassword')}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
-            placeholder="Re-enter new password"
+            showPasswordToggle
+            placeholder={t('auth.reenterPassword')}
             icon={Lock}
           />
 
@@ -177,17 +181,17 @@ export default function ResetPassword() {
             className="w-full mt-2"
             loading={loading}
           >
-            Create New Password
+            {t('auth.createNewPasswordBtn')}
           </Button>
         </form>
 
         <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
-          Remembered your password?{' '}
+          {t('auth.rememberedPassword')}{' '}
           <Link
             to={isHospital ? '/login/hospital' : '/login/donor'}
             className={`font-bold ${isHospital ? 'text-blue-600 hover:text-blue-700' : 'text-rose-600 hover:text-rose-700'}`}
           >
-            Back to Sign In
+            {t('auth.backToSignIn')}
           </Link>
         </div>
       </div>

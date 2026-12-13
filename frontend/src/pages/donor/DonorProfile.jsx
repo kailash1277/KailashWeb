@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
-import { User, Phone, MapPin, Calendar, Heart, ShieldCheck, Check } from 'lucide-react';
+import { User, Phone, MapPin, Calendar, ShieldCheck, Check } from 'lucide-react';
 
 export default function DonorProfile() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [formData, setFormData] = useState({
     full_name: '',
@@ -31,7 +33,7 @@ export default function DonorProfile() {
         setFormData({
           full_name: data.full_name || '',
           mobile_number: data.mobile_number || '',
-          city: data.city || 'Chennai',
+          city: data.city || '',
           area: data.area || '',
           blood_group: data.blood_group || 'O',
           rh_factor: data.rh_factor || '+',
@@ -58,10 +60,10 @@ export default function DonorProfile() {
     try {
       const updated = await api.updateDonorProfile(formData);
       setProfile(updated);
-      setMessage('Profile updated successfully!');
+      setMessage(t('donor.profileUpdated'));
       setTimeout(() => setMessage(''), 4000);
     } catch (err) {
-      alert(err.message || 'Failed to update profile');
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setSaving(false);
     }
@@ -79,10 +81,10 @@ export default function DonorProfile() {
     <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-          My Donor Profile
+          {t('donor.profileTitle')}
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Manage your blood information and local community service area
+          {t('donor.profileSub')}
         </p>
       </div>
 
@@ -96,7 +98,7 @@ export default function DonorProfile() {
       {/* Profile Overview Card */}
       <Card className="p-6 bg-gradient-to-r from-rose-50/50 to-white border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-2xl shadow-md shadow-rose-600/20">
+          <div className="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-2xl shadow-md shadow-rose-600/20 shrink-0">
             {profile?.blood_group}{profile?.rh_factor}
           </div>
           <div>
@@ -105,11 +107,11 @@ export default function DonorProfile() {
               <MapPin className="w-3.5 h-3.5" />
               <span>{profile?.area}, {profile?.city}</span>
             </div>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge variant={profile?.is_available ? 'emerald' : 'neutral'} size="sm">
-                {profile?.is_available ? 'Active & Available' : 'Paused / Unavailable'}
+                {profile?.is_available ? tStatus('AVAILABLE') : tStatus('UNAVAILABLE')}
               </Badge>
-              <Badge variant="blue" size="sm">Voluntary Community Donor</Badge>
+              <Badge variant="blue" size="sm">{t('donor.voluntaryCommunityDonor')}</Badge>
             </div>
           </div>
         </div>
@@ -119,12 +121,12 @@ export default function DonorProfile() {
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-2 border-b border-slate-100">
-            Edit Information
+            {t('donor.editInfo')}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Full Name"
+              label={t('auth.fullName')}
               name="full_name"
               value={formData.full_name}
               onChange={handleChange}
@@ -132,36 +134,36 @@ export default function DonorProfile() {
               icon={User}
             />
             <Input
-              label="Mobile Number"
+              label={t('auth.mobilePhone')}
               name="mobile_number"
               value={formData.mobile_number}
               onChange={handleChange}
               required
               icon={Phone}
-              helperText="Encrypted & protected by consent workflow"
+              helperText={t('auth.phonePrivacyHelper')}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
-              label="Blood Group"
+              label={t('auth.bloodGroupLabel')}
               name="blood_group"
               value={formData.blood_group}
               onChange={handleChange}
               options={['O', 'A', 'B', 'AB']}
             />
             <Select
-              label="Rh Factor"
+              label={t('auth.rhFactorLabel')}
               name="rh_factor"
               value={formData.rh_factor}
               onChange={handleChange}
-              options={[{ value: '+', label: 'Rh Positive (+)' }, { value: '-', label: 'Rh Negative (-)' }]}
+              options={[{ value: '+', label: t('auth.rhPositive') }, { value: '-', label: t('auth.rhNegative') }]}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label="City"
+              label={t('auth.cityLabel')}
               name="city"
               value={formData.city}
               onChange={handleChange}
@@ -169,7 +171,7 @@ export default function DonorProfile() {
               icon={MapPin}
             />
             <Input
-              label="Area / Neighborhood"
+              label={t('auth.areaLabel')}
               name="area"
               value={formData.area}
               onChange={handleChange}
@@ -177,7 +179,7 @@ export default function DonorProfile() {
               icon={MapPin}
             />
             <Input
-              label="Last Donation Date"
+              label={t('auth.lastDonationDate')}
               type="date"
               name="last_donation_date"
               value={formData.last_donation_date}
@@ -193,7 +195,7 @@ export default function DonorProfile() {
               size="md"
               loading={saving}
             >
-              Save Changes
+              {t('donor.saveChanges')}
             </Button>
           </div>
         </form>
@@ -203,7 +205,7 @@ export default function DonorProfile() {
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 flex items-start gap-2.5">
         <ShieldCheck className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          Your personal details are strictly protected. Healthcare facilities can only view your blood group, service area, and coordination compatibility. Phone numbers are revealed exclusively when you give explicit permission.
+          {t('donor.privacyGuarantee')}
         </p>
       </div>
 

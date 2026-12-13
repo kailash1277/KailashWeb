@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { DEMO_CREDENTIALS } from '../../utils/constants';
 import { ChevronDown, ChevronUp, User, Building2 } from 'lucide-react';
@@ -7,6 +8,7 @@ import { ChevronDown, ChevronUp, User, Building2 } from 'lucide-react';
 export default function DemoBanner() {
   const [expanded, setExpanded] = useState(false);
   const { loginDonor, loginHospital } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const handleQuickLogin = async (type) => {
@@ -29,19 +31,20 @@ export default function DemoBanner() {
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold border border-rose-500/30">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-            Demo Environment
+            {t('demoBanner.badge')}
           </span>
           <span className="hidden sm:inline text-slate-400">
-            Evaluation Prototype. All data seeded for realistic local demonstration.
+            {t('demoBanner.subtitle')}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => setExpanded(!expanded)}
             className="inline-flex items-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
-            <span>Demo Logins</span>
+            <span>{t('demoBanner.demoLogins')}</span>
             {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -52,23 +55,25 @@ export default function DemoBanner() {
         <div className="bg-slate-950 border-t border-slate-800/80 px-4 py-3 animate-in slide-in-from-top-2 duration-150">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="text-[11px] text-slate-400">
-              Click any role for instant 1-click demo access:
+              {t('demoBanner.quickLoginPrompt')}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => handleQuickLogin('donor')}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950 text-rose-300 hover:text-rose-200 border border-slate-700/60 transition-colors cursor-pointer"
               >
                 <User className="w-3 h-3 text-rose-400" />
-                <span>Donor (O+)</span>
+                <span>{t('demoBanner.donorQuick')}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => handleQuickLogin('hospital')}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-950 text-blue-300 hover:text-blue-200 border border-slate-700/60 transition-colors cursor-pointer"
               >
                 <Building2 className="w-3 h-3 text-blue-400" />
-                <span>Hospital (Verified)</span>
+                <span>{t('demoBanner.hospitalQuick')}</span>
               </button>
             </div>
           </div>

@@ -9,19 +9,15 @@ import ErrorState from '../../components/common/ErrorState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
   ShieldCheck,
-  Building2,
-  Users,
-  Droplet,
-  FileText,
   CheckCircle2,
-  XCircle,
-  AlertTriangle,
   ArrowRight,
   RefreshCw
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { t, tStatus, tMessage } = useLanguage();
   const [stats, setStats] = useState(null);
   const [pendingHospitals, setPendingHospitals] = useState([]);
   const [recentRequests, setRecentRequests] = useState([]);
@@ -43,7 +39,7 @@ export default function AdminDashboard() {
       setRecentRequests((reqsData || []).slice(0, 5));
     } catch (err) {
       console.error("Failed to load admin dashboard:", err);
-      setError(err.message || "Failed to load admin stats");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -62,7 +58,7 @@ export default function AdminDashboard() {
       const newStats = await api.getAdminStats();
       setStats(newStats);
     } catch (err) {
-      alert(err.message || "Failed to verify facility");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setVerifyingId(null);
     }
@@ -93,43 +89,43 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-purple-600" />
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Platform Administration & Oversight
+              {t('admin.dashboardTitle')}
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Regulatory compliance, healthcare facility verification, and system auditing
+            {t('admin.dashboardSub')}
           </p>
         </div>
 
         <Button variant="outline" size="sm" onClick={loadData} icon={RefreshCw}>
-          Refresh Overview
+          {t('admin.refreshOverview')}
         </Button>
       </div>
 
       {/* STATS STRIP */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="p-5 border border-slate-200/80 space-y-1">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Registered Donors</div>
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('admin.registeredDonors')}</div>
           <div className="text-3xl font-black text-slate-900">{stats?.total_donors ?? 0}</div>
-          <div className="text-[11px] text-emerald-600 font-semibold">{stats?.available_donors ?? 0} Currently Available</div>
+          <div className="text-[11px] text-emerald-600 font-semibold">{stats?.available_donors ?? 0} {t('admin.currentlyAvailable')}</div>
         </Card>
 
         <Card className="p-5 border border-slate-200/80 space-y-1">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Healthcare Facilities</div>
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('admin.healthcareFacilities')}</div>
           <div className="text-3xl font-black text-slate-900">{stats?.total_hospitals ?? 0}</div>
-          <div className="text-[11px] text-purple-600 font-semibold">{stats?.pending_hospitals ?? 0} Pending Verification</div>
+          <div className="text-[11px] text-purple-600 font-semibold">{stats?.pending_hospitals ?? 0} {t('admin.pendingVerification')}</div>
         </Card>
 
         <Card className="p-5 border border-slate-200/80 space-y-1">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Blood Requests</div>
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('admin.bloodRequests')}</div>
           <div className="text-3xl font-black text-slate-900">{stats?.total_requests ?? 0}</div>
-          <div className="text-[11px] text-rose-600 font-semibold">{stats?.active_requests ?? 0} Active in Matching</div>
+          <div className="text-[11px] text-rose-600 font-semibold">{stats?.active_requests ?? 0} {t('admin.activeInMatching')}</div>
         </Card>
 
         <Card className="p-5 border border-slate-200/80 space-y-1">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Fulfilled Requests</div>
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('admin.fulfilledRequests')}</div>
           <div className="text-3xl font-black text-slate-900">{stats?.fulfilled_requests ?? 0}</div>
-          <div className="text-[11px] text-slate-500 font-semibold">{stats?.responses_recorded ?? 0} Total Donor Replies</div>
+          <div className="text-[11px] text-slate-500 font-semibold">{stats?.responses_recorded ?? 0} {t('admin.totalDonorReplies')}</div>
         </Card>
       </div>
 
@@ -139,17 +135,17 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
             <h2 className="text-lg font-bold text-slate-900">
-              Facility Verification Queue ({pendingHospitals.length})
+              {t('admin.verificationQueue', { count: pendingHospitals.length })}
             </h2>
           </div>
           <Button variant="ghost" size="sm" onClick={() => navigate('/admin/hospitals')} icon={ArrowRight}>
-            View All Facilities
+            {t('admin.viewAllFacilities')}
           </Button>
         </div>
 
         {pendingHospitals.length === 0 ? (
           <Card className="p-6 text-center text-xs text-slate-500 bg-slate-50">
-            No pending facility verifications. All registered healthcare facilities are reviewed.
+            {t('admin.noPendingVerifications')}
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -158,13 +154,13 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-amber-100">
                     <span className="font-bold text-sm text-slate-900">{h.hospital_name}</span>
-                    <Badge variant="amber" size="sm">PENDING</Badge>
+                    <Badge variant="amber" size="sm">{tStatus('PENDING')}</Badge>
                   </div>
                   <div className="py-2.5 text-xs text-slate-700 space-y-1">
-                    <div>Facility Type: <strong>{h.facility_type}</strong></div>
-                    <div>License / Registration: <strong className="font-mono">{h.license_number}</strong></div>
-                    <div>Location: <strong>{h.address}, {h.city}</strong></div>
-                    <div>Contact: <strong>{h.contact_person}</strong> ({h.phone})</div>
+                    <div>{t('admin.facilityType')} <strong>{h.facility_type}</strong></div>
+                    <div>{t('admin.licenseReg')} <strong className="font-mono">{h.license_number}</strong></div>
+                    <div>{t('admin.location')} <strong>{h.address}, {h.city}</strong></div>
+                    <div>{t('admin.contact')} <strong>{h.contact_person}</strong> ({h.phone})</div>
                   </div>
                 </div>
 
@@ -174,7 +170,7 @@ export default function AdminDashboard() {
                     size="sm"
                     onClick={() => navigate('/admin/hospitals')}
                   >
-                    Review Details
+                    {t('admin.reviewDetails')}
                   </Button>
                   <Button
                     variant="primary"
@@ -183,7 +179,7 @@ export default function AdminDashboard() {
                     loading={verifyingId === h.id}
                     icon={CheckCircle2}
                   >
-                    Approve Verification
+                    {t('admin.approveVerification')}
                   </Button>
                 </div>
               </Card>
@@ -196,46 +192,48 @@ export default function AdminDashboard() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
-            Live Blood Requests Across Platform
+            {t('admin.liveRequestsTitle')}
           </h2>
           <Button variant="ghost" size="sm" onClick={() => navigate('/admin/requests')} icon={ArrowRight}>
-            View Full Monitor
+            {t('admin.viewFullMonitor')}
           </Button>
         </div>
 
         <Card className="p-0 overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
-              <tr>
-                <th className="px-5 py-3.5">Code</th>
-                <th className="px-5 py-3.5">Facility</th>
-                <th className="px-5 py-3.5">Requirement</th>
-                <th className="px-5 py-3.5">Urgency</th>
-                <th className="px-5 py-3.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {recentRequests.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50/60">
-                  <td className="px-5 py-3 font-mono font-bold text-slate-800">#{r.request_code}</td>
-                  <td className="px-5 py-3 font-semibold text-slate-900">{r.hospital_name}</td>
-                  <td className="px-5 py-3">
-                    <span className="font-bold text-rose-600 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
-                      {r.blood_group} &bull; {r.units_required}u
-                    </span>
-                  </td>
-                  <td className="px-5 py-3">
-                    <Badge variant={r.urgency === 'CRITICAL' ? 'crimson' : r.urgency === 'HIGH' ? 'rose' : 'neutral'} size="sm">
-                      {r.urgency}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3">
-                    <Badge variant="blue" size="sm">{r.status}</Badge>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
+                <tr>
+                  <th className="px-5 py-3.5">{t('admin.code')}</th>
+                  <th className="px-5 py-3.5">{t('admin.facility')}</th>
+                  <th className="px-5 py-3.5">{t('admin.requirement')}</th>
+                  <th className="px-5 py-3.5">{t('admin.urgency')}</th>
+                  <th className="px-5 py-3.5">{t('admin.status')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentRequests.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-50/60">
+                    <td className="px-5 py-3 font-mono font-bold text-slate-800">#{r.request_code}</td>
+                    <td className="px-5 py-3 font-semibold text-slate-900">{r.hospital_name}</td>
+                    <td className="px-5 py-3">
+                      <span className="font-bold text-rose-600 font-mono bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                        {r.blood_group} &bull; {r.units_required} {t('common.unit')}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <Badge variant={r.urgency === 'CRITICAL' ? 'crimson' : r.urgency === 'HIGH' ? 'rose' : 'neutral'} size="sm">
+                        {tStatus(r.urgency)}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3">
+                      <Badge variant="blue" size="sm">{tStatus(r.status)}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       </div>
 

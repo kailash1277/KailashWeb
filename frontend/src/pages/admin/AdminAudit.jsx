@@ -6,9 +6,11 @@ import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { FileText, RefreshCw, Clock, ShieldCheck } from 'lucide-react';
+import { FileText, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminAudit() {
+  const { t, tMessage } = useLanguage();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,7 +23,7 @@ export default function AdminAudit() {
       setLogs(data || []);
     } catch (err) {
       console.error("Failed to load audit logs:", err);
-      setError(err.message || "Failed to load audit logs");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -36,15 +38,15 @@ export default function AdminAudit() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Security & Regulatory Audit Trail
+            {t('admin.auditTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Immutable log of critical system operations, verifications, and contact releases
+            {t('admin.auditSub')}
           </p>
         </div>
 
         <Button variant="outline" size="sm" onClick={fetchLogs} icon={RefreshCw}>
-          Refresh Logs
+          {t('admin.refreshLogs')}
         </Button>
       </div>
 
@@ -54,22 +56,22 @@ export default function AdminAudit() {
         <ErrorState message={error} onRetry={fetchLogs} />
       ) : logs.length === 0 ? (
         <EmptyState
-          title="No Audit Logs"
-          message="No recorded system audit entries found."
+          title={t('admin.noAuditTitle')}
+          message={t('admin.noAuditMsg')}
           icon={FileText}
         />
       ) : (
         <Card className="p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
+            <table className="w-full text-start text-xs font-mono">
               <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
                 <tr>
-                  <th className="px-5 py-3.5">Timestamp</th>
-                  <th className="px-5 py-3.5">Action</th>
-                  <th className="px-5 py-3.5">Entity</th>
-                  <th className="px-5 py-3.5">Entity ID</th>
-                  <th className="px-5 py-3.5">Initiator Email</th>
-                  <th className="px-5 py-3.5">Details</th>
+                  <th className="px-5 py-3.5">{t('admin.timestamp')}</th>
+                  <th className="px-5 py-3.5">{t('admin.action')}</th>
+                  <th className="px-5 py-3.5">{t('admin.entity')}</th>
+                  <th className="px-5 py-3.5">{t('admin.entityId')}</th>
+                  <th className="px-5 py-3.5">{t('admin.initiatorEmail')}</th>
+                  <th className="px-5 py-3.5">{t('admin.details')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

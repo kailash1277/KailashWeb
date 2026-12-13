@@ -3,9 +3,11 @@ import Card from './Card';
 import Input from './Input';
 import Button from './Button';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import { KeyRound, Lock, Check, AlertCircle } from 'lucide-react';
 
 export default function ChangePasswordSection({ buttonVariant = 'primary' }) {
+  const { t, tMessage } = useLanguage();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -19,17 +21,17 @@ export default function ChangePasswordSection({ buttonVariant = 'primary' }) {
     setSuccess('');
 
     if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters long.');
+      setError(t('validation.passwordMinLength'));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
+      setError(t('validation.passwordsNoMatch'));
       return;
     }
 
     if (currentPassword === newPassword) {
-      setError('New password must be different from your current password.');
+      setError(t('validation.newPasswordSameAsCurrent'));
       return;
     }
 
@@ -39,12 +41,12 @@ export default function ChangePasswordSection({ buttonVariant = 'primary' }) {
         current_password: currentPassword,
         new_password: newPassword
       });
-      setSuccess(res.message || 'Password updated successfully.');
+      setSuccess(tMessage(res.message) || t('common.settingsSaved'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setError(err.message || 'Failed to update password.');
+      setError(tMessage(err.message) || t('validation.passwordUpdateFailed'));
     } finally {
       setLoading(false);
     }
@@ -55,7 +57,7 @@ export default function ChangePasswordSection({ buttonVariant = 'primary' }) {
       <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
         <KeyRound className="w-4 h-4 text-slate-700" />
         <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-          Change Password
+          {t('settings.changePasswordTitle')}
         </h3>
       </div>
 
@@ -75,39 +77,42 @@ export default function ChangePasswordSection({ buttonVariant = 'primary' }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Current Password"
+          label={t('settings.currentPassword')}
           type="password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
-          placeholder="Enter current password"
+          placeholder={t('auth.enterCurrentPassword')}
           icon={Lock}
+          showPasswordToggle
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="New Password"
+            label={t('settings.newPassword')}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
-            placeholder="Minimum 6 characters"
+            placeholder={t('auth.min6Chars')}
             icon={Lock}
+            showPasswordToggle
           />
           <Input
-            label="Confirm New Password"
+            label={t('settings.confirmNewPassword')}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
-            placeholder="Re-enter new password"
+            placeholder={t('auth.reenterPassword')}
             icon={Lock}
+            showPasswordToggle
           />
         </div>
 
         <div className="flex justify-end">
           <Button type="submit" variant={buttonVariant} size="md" loading={loading}>
-            Update Password
+            {t('settings.updatePasswordBtn')}
           </Button>
         </div>
       </form>

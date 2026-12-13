@@ -6,9 +6,11 @@ import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { Users, RefreshCw, MapPin, Calendar, Heart } from 'lucide-react';
+import { Users, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminDonors() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [donors, setDonors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,7 +23,7 @@ export default function AdminDonors() {
       setDonors(data || []);
     } catch (err) {
       console.error("Failed to load donors:", err);
-      setError(err.message || "Failed to load donors directory");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -36,15 +38,15 @@ export default function AdminDonors() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Registered Voluntary Donors Directory
+            {t('admin.donorsTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Community registry with anonymized profile tracking and availability state
+            {t('admin.donorsSub')}
           </p>
         </div>
 
         <Button variant="outline" size="sm" onClick={fetchDonors} icon={RefreshCw}>
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
@@ -54,23 +56,23 @@ export default function AdminDonors() {
         <ErrorState message={error} onRetry={fetchDonors} />
       ) : donors.length === 0 ? (
         <EmptyState
-          title="No Registered Donors"
-          message="No donors currently registered in database."
+          title={t('admin.noDonorsTitle')}
+          message={t('admin.noDonorsMsg')}
           icon={Users}
         />
       ) : (
         <Card className="p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
                 <tr>
-                  <th className="px-6 py-4">Donor ID</th>
-                  <th className="px-6 py-4">Name</th>
-                  <th className="px-6 py-4">Blood Group</th>
-                  <th className="px-6 py-4">Service Area</th>
-                  <th className="px-6 py-4">Availability</th>
-                  <th className="px-6 py-4">Last Donation</th>
-                  <th className="px-6 py-4">Account Status</th>
+                  <th className="px-6 py-4">{t('admin.donorId')}</th>
+                  <th className="px-6 py-4">{t('admin.name')}</th>
+                  <th className="px-6 py-4">{t('auth.bloodGroupLabel')}</th>
+                  <th className="px-6 py-4">{t('admin.serviceArea')}</th>
+                  <th className="px-6 py-4">{t('sidebar.availability')}</th>
+                  <th className="px-6 py-4">{t('admin.lastDonation')}</th>
+                  <th className="px-6 py-4">{t('admin.accountStatus')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -86,13 +88,13 @@ export default function AdminDonors() {
                     <td className="px-6 py-3.5 text-slate-600">{d.area}, {d.city}</td>
                     <td className="px-6 py-3.5">
                       <Badge variant={d.is_available ? 'emerald' : 'neutral'} size="sm">
-                        {d.is_available ? 'Available' : 'Unavailable'}
+                        {d.is_available ? tStatus('AVAILABLE') : tStatus('UNAVAILABLE')}
                       </Badge>
                     </td>
-                    <td className="px-6 py-3.5 text-slate-500 font-mono">{d.last_donation_date || 'N/A (First Time)'}</td>
+                    <td className="px-6 py-3.5 text-slate-500 font-mono">{d.last_donation_date || t('admin.firstTime')}</td>
                     <td className="px-6 py-3.5">
                       <Badge variant={d.is_active ? 'blue' : 'neutral'} size="sm">
-                        {d.is_active ? 'Active' : 'Deactivated'}
+                        {d.is_active ? t('admin.active') : t('admin.deactivated')}
                       </Badge>
                     </td>
                   </tr>

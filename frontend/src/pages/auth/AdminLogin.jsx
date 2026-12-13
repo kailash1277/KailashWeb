@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../services/api';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -8,6 +9,7 @@ import { Shield, Mail, Lock, AlertCircle, WifiOff, RefreshCw } from 'lucide-reac
 
 export default function AdminLogin() {
   const { loginAdmin, isAuthenticated, isAdmin, user, loading: authLoading } = useAuth();
+  const { t, tStatus, tMessage } = useLanguage();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,13 +26,13 @@ export default function AdminLogin() {
     } catch (err) {
       if (err?.isConnectionError || (err?.status && err.status >= 500)) {
         setConnectionError(
-          err.message || 'Unable to connect to the backend authentication server. Please verify the API service is running.'
+          tMessage(err.message) || t('validation.backendUnreachable')
         );
       }
     } finally {
       setCheckingConnection(false);
     }
-  }, []);
+  }, [t, tMessage]);
 
   useEffect(() => {
     verifyBackendConnection();
@@ -46,7 +48,7 @@ export default function AdminLogin() {
 
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password) {
-      setError('Please enter your authorized administrator email and password.');
+      setError(t('validation.enterAdminCredentials'));
       return;
     }
 
@@ -58,11 +60,11 @@ export default function AdminLogin() {
     } catch (err) {
       if (err?.isConnectionError || (err?.status && err.status >= 500)) {
         setConnectionError(
-          err.message || 'Backend server unreachable. Please confirm the FastAPI server is running.'
+          tMessage(err.message) || t('validation.backendUnreachable')
         );
         setError('');
       } else {
-        setError(err.message || 'Invalid administrator credentials');
+        setError(tMessage(err.message) || t('validation.loginFailedAdmin'));
       }
     } finally {
       setLoading(false);
@@ -78,16 +80,19 @@ export default function AdminLogin() {
             <Shield className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Administrative Access
+            {t('auth.adminTitle')}
           </h2>
           <p className="text-xs text-slate-500">
-            Platform verification, facility auditing, and donor oversight
+            {t('auth.adminSubtitle')}
           </p>
         </div>
 
         {!authLoading && isAuthenticated && !isAdmin && (
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-            Signed in as <strong>{user?.email}</strong> ({user?.role}). Only the authorized administrator account may enter this portal.
+            {t('auth.signedInAsNonAdmin', {
+              email: user?.email || '',
+              role: tStatus(user?.role || '')
+            })}
           </div>
         )}
 
@@ -96,7 +101,7 @@ export default function AdminLogin() {
             <div className="flex items-start gap-2">
               <WifiOff className="w-4 h-4 flex-shrink-0 text-amber-700 mt-0.5" />
               <div className="space-y-1">
-                <div className="font-bold">Backend Connection Error</div>
+                <div className="font-bold">{t('auth.backendConnectionError')}</div>
                 <div>{connectionError}</div>
               </div>
             </div>
@@ -108,7 +113,7 @@ export default function AdminLogin() {
                 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 bg-white px-2.5 py-1 rounded-lg border border-amber-300 hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3 h-3 ${checkingConnection ? 'animate-spin' : ''}`} />
-                <span>{checkingConnection ? 'Checking...' : 'Retry Connection'}</span>
+                <span>{checkingConnection ? t('common.checking') : t('common.retryConnection')}</span>
               </button>
             </div>
           </div>
@@ -123,19 +128,19 @@ export default function AdminLogin() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Admin Email"
+            label={t('auth.adminEmailLabel')}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={loading}
             autoComplete="username"
-            placeholder="Enter admin email"
+            placeholder={t('auth.adminEmailPlaceholder')}
             icon={Mail}
           />
 
           <Input
-            label="Password"
+            label={t('auth.passwordLabel')}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -154,7 +159,7 @@ export default function AdminLogin() {
             className="w-full bg-slate-900 hover:bg-slate-800 mt-2"
             loading={loading}
           >
-            {loading ? 'Authenticating...' : 'Authenticate Admin'}
+            {loading ? t('auth.authenticating') : t('auth.authenticateAdmin')}
           </Button>
         </form>
 

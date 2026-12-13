@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import Card from '../../components/common/Card';
+import { useLanguage } from '../../context/LanguageContext';
 import Badge from '../../components/common/Badge';
-import Button from '../../components/common/Button';
 import AIMatchCard from '../../components/matching/AIMatchCard';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
-import ErrorState from '../../components/common/ErrorState';
-import { Sparkles, Users, RefreshCw, Filter } from 'lucide-react';
+import { Sparkles, Users } from 'lucide-react';
 
 export default function HospitalMatches() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [selectedReqId, setSelectedReqId] = useState('');
   const [matches, setMatches] = useState([]);
@@ -62,7 +61,7 @@ export default function HospitalMatches() {
       const updated = await api.getHospitalMatches(selectedReqId);
       setMatches(updated || []);
     } catch (err) {
-      alert(err.message || "Failed to initiate contact request");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setContactingDonorId(null);
     }
@@ -85,17 +84,17 @@ export default function HospitalMatches() {
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-rose-600" />
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              AI Donor Match Explorer
+              {t('hospital.matchesTitle')}
             </h1>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Evaluate potential voluntary donor candidates ranked by coordination heuristics
+            {t('hospital.matchesSub')}
           </p>
         </div>
 
         {requests.length > 0 && (
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-slate-600">Active Request:</span>
+            <span className="text-xs font-semibold text-slate-600">{t('hospital.activeRequestLabel')}</span>
             <select
               value={selectedReqId}
               onChange={(e) => setSelectedReqId(e.target.value)}
@@ -103,7 +102,7 @@ export default function HospitalMatches() {
             >
               {requests.map(r => (
                 <option key={r.id} value={r.id}>
-                  #{r.request_code} &bull; {r.blood_group}{r.rh_factor} ({r.units_required}u) &bull; {r.urgency}
+                  #{r.request_code} &bull; {r.blood_group}{r.rh_factor} ({r.units_required}u) &bull; {tStatus(r.urgency)}
                 </option>
               ))}
             </select>
@@ -113,29 +112,29 @@ export default function HospitalMatches() {
 
       {requests.length === 0 ? (
         <EmptyState
-          title="No Active Requests to Match"
-          message="Create an active blood request first to explore AI-assisted donor matches."
+          title={t('hospital.noActiveMatchesTitle')}
+          message={t('hospital.noActiveMatchesSub')}
           icon={Sparkles}
         />
       ) : matchesLoading ? (
         <LoadingSkeleton count={4} />
       ) : matches.length === 0 ? (
         <EmptyState
-          title="No Potential Matches Identified"
-          message="The AI engine could not locate currently available compatible donors in your immediate regional pool."
+          title={t('hospital.noMatchesFoundTitle')}
+          message={t('hospital.noMatchesFoundSub')}
           icon={Users}
         />
       ) : (
         <div className="space-y-4">
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between text-xs">
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900">Matching for:</span>
+              <span className="font-bold text-slate-900">{t('hospital.matchingFor')}</span>
               <Badge variant="crimson">{selectedRequestObj?.blood_group}{selectedRequestObj?.rh_factor}</Badge>
-              <span>{selectedRequestObj?.units_required} Units Required</span>
-              <span className="text-slate-400">({selectedRequestObj?.urgency} urgency)</span>
+              <span>{selectedRequestObj?.units_required} {t('hospital.unitsRequired')}</span>
+              <span className="text-slate-400">({tStatus(selectedRequestObj?.urgency)})</span>
             </div>
             <span className="text-slate-500 font-medium">
-              Found <strong>{matches.length}</strong> Potential Coordination Candidates
+              {t('hospital.foundCandidates', { count: matches.length })}
             </span>
           </div>
 

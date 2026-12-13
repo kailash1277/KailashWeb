@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
@@ -12,17 +13,15 @@ import {
   Clock,
   MapPin,
   CheckCircle2,
-  XCircle,
   ArrowLeft,
   ShieldCheck,
-  PhoneCall,
-  AlertTriangle
+  PhoneCall
 } from 'lucide-react';
-import { CLINICAL_DISCLAIMER } from '../../utils/constants';
 
 export default function DonorRequestDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t, tStatus, tMessage } = useLanguage();
 
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +37,7 @@ export default function DonorRequestDetail() {
       setRequest(data);
     } catch (err) {
       console.error("Failed to load request detail:", err);
-      setError(err.message || "Failed to load request details");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -53,9 +52,9 @@ export default function DonorRequestDetail() {
       setResponding(true);
       const res = await api.respondToRequest(id, status);
       setRequest(prev => ({ ...prev, my_response: status }));
-      setResponseSuccessMsg(res.message || "Your response has been sent to the healthcare facility.");
+      setResponseSuccessMsg(tMessage(res.message) || t('donor.willingnessExpressed'));
     } catch (err) {
-      alert(err.message || "Failed to submit response");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setResponding(false);
     }
@@ -67,7 +66,7 @@ export default function DonorRequestDetail() {
       await api.decideContactRequest(request.contact_request_id, status);
       setRequest(prev => ({ ...prev, contact_status: status }));
     } catch (err) {
-      alert(err.message || "Failed to update contact authorization");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     }
   };
 
@@ -82,21 +81,22 @@ export default function DonorRequestDetail() {
   if (error || !request) {
     return (
       <div className="max-w-4xl mx-auto p-6">
-        <ErrorState message={error || "Request not found"} onRetry={loadDetail} />
+        <ErrorState message={error || t('common.noDataTitle')} onRetry={loadDetail} />
       </div>
     );
   }
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-      
+
       {/* Back link */}
       <button
+        type="button"
         onClick={() => navigate('/donor/requests')}
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to All Requests</span>
+        <span>{t('donor.backToRequests')}</span>
       </button>
 
       {/* Main Request Header */}
@@ -105,14 +105,14 @@ export default function DonorRequestDetail() {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
-                Blood Request #{request.request_code}
+                {t('donor.bloodRequestCode', { code: request.request_code })}
               </span>
               <Badge variant={request.urgency === 'CRITICAL' ? 'crimson' : request.urgency === 'HIGH' ? 'rose' : 'neutral'}>
-                {request.urgency} Urgency
+                {tStatus(request.urgency)}
               </Badge>
             </div>
             <h1 className="text-2xl font-black text-slate-900 mt-2">
-              Requirement for {request.blood_group}{request.rh_factor} Blood
+              {t('donor.requirementFor', { blood: `${request.blood_group}${request.rh_factor}` })}
             </h1>
             <div className="text-xs text-slate-500 mt-1 flex items-center gap-2">
               <Building2 className="w-3.5 h-3.5" />
@@ -122,10 +122,10 @@ export default function DonorRequestDetail() {
 
           <div className="flex flex-col items-start sm:items-end">
             <div className="text-3xl font-black text-rose-600 font-mono">
-              {request.units_required} {request.units_required === 1 ? 'Unit' : 'Units'}
+              {request.units_required} {request.units_required === 1 ? t('common.unit') : t('common.units')}
             </div>
             <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
-              Required Volume
+              {t('donor.requiredVolume')}
             </span>
           </div>
         </div>
@@ -133,7 +133,7 @@ export default function DonorRequestDetail() {
         {/* Timeline Progression */}
         <div className="py-2">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-            Coordination Stage
+            {t('donor.coordinationStage')}
           </div>
           <StatusTimeline currentStatus={request.status} />
         </div>
@@ -141,7 +141,7 @@ export default function DonorRequestDetail() {
         {/* Details Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-            <div className="text-xs text-slate-400 font-semibold uppercase">Healthcare Facility</div>
+            <div className="text-xs text-slate-400 font-semibold uppercase">{t('donor.healthcareFacility')}</div>
             <div className="text-sm font-bold text-slate-900">{request.hospital_name}</div>
             <div className="text-xs text-slate-600 flex items-center gap-1 mt-1">
               <MapPin className="w-3 h-3 text-slate-400" />
@@ -150,20 +150,20 @@ export default function DonorRequestDetail() {
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-            <div className="text-xs text-slate-400 font-semibold uppercase">Required By Deadline</div>
+            <div className="text-xs text-slate-400 font-semibold uppercase">{t('donor.requiredDeadline')}</div>
             <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-rose-500" />
               <span>{request.required_by}</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">
-              Please coordinate in advance of the scheduled clinical procedure.
+              {t('donor.coordinateAdvance')}
             </div>
           </div>
         </div>
 
         {request.notes && (
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700">
-            <span className="font-bold text-slate-900">Clinical Department Notes:</span> {request.notes}
+            <span className="font-bold text-slate-900">{t('donor.clinicalNotes')}</span> {request.notes}
           </div>
         )}
 
@@ -178,13 +178,13 @@ export default function DonorRequestDetail() {
         {/* Donor Action Area */}
         <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-bold text-slate-800">Your Response Status</div>
+            <div className="text-xs font-bold text-slate-800">{t('donor.yourResponseStatus')}</div>
             <div className="text-xs text-slate-500 mt-0.5">
               {request.my_response === 'INTERESTED'
-                ? "You expressed willingness to assist with this blood need."
+                ? t('donor.willingnessExpressed')
                 : request.my_response === 'DECLINED'
-                ? "You declined this blood donation request."
-                : "Have not responded yet."}
+                ? tStatus('DECLINED')
+                : t('donor.notRespondedYet')}
             </div>
           </div>
 
@@ -192,7 +192,7 @@ export default function DonorRequestDetail() {
             {request.my_response ? (
               <div className="flex items-center gap-2">
                 <Badge variant={request.my_response === 'INTERESTED' ? 'emerald' : 'neutral'} size="md">
-                  {request.my_response === 'INTERESTED' ? 'Willingness Expressed' : 'Declined'}
+                  {request.my_response === 'INTERESTED' ? t('donor.willingnessExpressed') : tStatus('DECLINED')}
                 </Badge>
                 <Button
                   variant="ghost"
@@ -201,7 +201,7 @@ export default function DonorRequestDetail() {
                   disabled={responding}
                   className="text-xs text-slate-500"
                 >
-                  Change Response
+                  {t('donor.changeResponse')}
                 </Button>
               </div>
             ) : (
@@ -213,7 +213,7 @@ export default function DonorRequestDetail() {
                   disabled={responding}
                   className="flex-1 sm:flex-initial"
                 >
-                  Decline
+                  {t('donor.decline')}
                 </Button>
                 <Button
                   variant="primary"
@@ -223,7 +223,7 @@ export default function DonorRequestDetail() {
                   icon={CheckCircle2}
                   className="flex-1 sm:flex-initial"
                 >
-                  I'm Interested
+                  {t('donor.imInterested')}
                 </Button>
               </>
             )}
@@ -236,19 +236,19 @@ export default function DonorRequestDetail() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-rose-600" />
-                <span className="text-xs font-bold text-slate-900">Hospital Contact Request</span>
+                <span className="text-xs font-bold text-slate-900">{t('donor.hospitalContactRequest')}</span>
               </div>
               <Badge variant={request.contact_status === 'APPROVED' ? 'emerald' : request.contact_status === 'REQUESTED' ? 'amber' : 'neutral'}>
-                {request.contact_status}
+                {tStatus(request.contact_status)}
               </Badge>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
               {request.contact_status === 'APPROVED'
-                ? "You have consented to share your phone number with this hospital. Their transfusion team may contact you to arrange timing."
+                ? t('donor.contactApprovedMsg')
                 : request.contact_status === 'REQUESTED'
-                ? "The hospital has formally requested to contact you. If you allow contact, your phone number will be shared securely with them."
-                : "You declined to share your phone number with this hospital."}
+                ? t('donor.contactRequestedMsg')
+                : t('donor.contactDeclinedMsg')}
             </p>
 
             {request.contact_status === 'REQUESTED' && (
@@ -258,7 +258,7 @@ export default function DonorRequestDetail() {
                   size="sm"
                   onClick={() => handleContactDecision('DECLINED')}
                 >
-                  Decline Contact
+                  {t('donor.declineContact')}
                 </Button>
                 <Button
                   variant="primary"
@@ -266,7 +266,7 @@ export default function DonorRequestDetail() {
                   onClick={() => handleContactDecision('APPROVED')}
                   icon={PhoneCall}
                 >
-                  Allow Contact
+                  {t('donor.allowContact')}
                 </Button>
               </div>
             )}
@@ -279,7 +279,7 @@ export default function DonorRequestDetail() {
       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 flex items-start gap-2.5">
         <ShieldCheck className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          {CLINICAL_DISCLAIMER} No medical patient identifying details are exposed on this platform.
+          {t('footer.clinicalDisclaimer')}
         </p>
       </div>
 

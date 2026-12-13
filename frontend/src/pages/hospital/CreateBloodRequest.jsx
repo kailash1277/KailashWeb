@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
@@ -18,10 +19,10 @@ import {
   CheckCircle2,
   ArrowLeft
 } from 'lucide-react';
-import { BLOOD_GROUPS, URGENCY_LEVELS } from '../../utils/constants';
 
 export default function CreateBloodRequest() {
   const navigate = useNavigate();
+  const { t, tStatus, tMessage } = useLanguage();
 
   const [formData, setFormData] = useState({
     blood_group: 'O',
@@ -63,7 +64,7 @@ export default function CreateBloodRequest() {
       setConfirmModalOpen(false);
       navigate(`/hospital/requests/${res.request_id}`);
     } catch (err) {
-      setError(err.message || 'Failed to submit blood request');
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
       setConfirmModalOpen(false);
     } finally {
       setSubmitting(false);
@@ -72,21 +73,23 @@ export default function CreateBloodRequest() {
 
   return (
     <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
-      
+
       {/* Header */}
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={() => navigate('/hospital/dashboard')}
-          className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors"
+          className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+          aria-label={t('common.back')}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Create Blood Coordination Request
+            {t('hospital.createReqTitle')}
           </h1>
           <p className="text-xs text-slate-500">
-            Publish clinical blood requirements to immediately trigger AI coordination matching
+            {t('hospital.createReqSub')}
           </p>
         </div>
       </div>
@@ -101,31 +104,31 @@ export default function CreateBloodRequest() {
       {/* Main Request Form */}
       <Card className="p-6 sm:p-8">
         <form onSubmit={handlePreSubmit} className="space-y-6">
-          
+
           {/* Section 1: Blood Specification */}
           <div className="space-y-4">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100 flex items-center gap-1.5">
               <Droplet className="w-4 h-4 text-rose-600" />
-              <span>Blood Group & Units</span>
+              <span>{t('hospital.bloodGroupUnits')}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Select
-                label="Blood Group"
+                label={t('auth.bloodGroupLabel')}
                 name="blood_group"
                 value={formData.blood_group}
                 onChange={handleChange}
                 options={['O', 'A', 'B', 'AB']}
               />
               <Select
-                label="Rh Factor"
+                label={t('auth.rhFactorLabel')}
                 name="rh_factor"
                 value={formData.rh_factor}
                 onChange={handleChange}
-                options={[{ value: '+', label: 'Rh Positive (+)' }, { value: '-', label: 'Rh Negative (-)' }]}
+                options={[{ value: '+', label: t('auth.rhPositive') }, { value: '-', label: t('auth.rhNegative') }]}
               />
               <Input
-                label="Units Required"
+                label={t('hospital.unitsRequired')}
                 type="number"
                 name="units_required"
                 min="1"
@@ -138,23 +141,22 @@ export default function CreateBloodRequest() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select
-                label="Urgency Level"
+                label={t('hospital.urgencyLevel')}
                 name="urgency"
                 value={formData.urgency}
                 onChange={handleChange}
                 options={[
-                  { value: 'CRITICAL', label: 'CRITICAL (Immediate Trauma / OT)' },
-                  { value: 'HIGH', label: 'HIGH (Within 6 to 12 Hours)' },
-                  { value: 'NORMAL', label: 'NORMAL (Elective / Scheduled)' }
+                  { value: 'CRITICAL', label: tStatus('CRITICAL') },
+                  { value: 'HIGH', label: tStatus('HIGH') },
+                  { value: 'NORMAL', label: tStatus('NORMAL') }
                 ]}
               />
               <Input
-                label="Required By (Timeline / Date)"
+                label={t('hospital.requiredByTimeline')}
                 name="required_by"
                 value={formData.required_by}
                 onChange={handleChange}
                 required
-                placeholder="e.g. Within 6 Hours, or Tomorrow 9 AM"
                 icon={Clock}
               />
             </div>
@@ -164,42 +166,39 @@ export default function CreateBloodRequest() {
           <div className="space-y-4">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100 flex items-center gap-1.5">
               <User className="w-4 h-4 text-slate-600" />
-              <span>Hospital Department & Duty Contact</span>
+              <span>{t('hospital.deptDutyContact')}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Input
-                label="Department"
+                label={t('hospital.department')}
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
                 required
-                placeholder="e.g. Emergency & Trauma"
               />
               <Input
-                label="Duty Officer / Contact"
+                label={t('hospital.dutyOfficer')}
                 name="contact_person"
                 value={formData.contact_person}
                 onChange={handleChange}
                 required
-                placeholder="Nurse Supervisor"
                 icon={User}
               />
               <Input
-                label="Direct Extension / Phone"
+                label={t('hospital.directPhone')}
                 type="tel"
                 name="contact_phone"
                 value={formData.contact_phone}
                 onChange={handleChange}
                 required
-                placeholder="+91 44 2836 1020"
                 icon={Phone}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Facility City"
+                label={t('hospital.facilityCity')}
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
@@ -207,7 +206,7 @@ export default function CreateBloodRequest() {
                 icon={MapPin}
               />
               <Input
-                label="Facility Area / Zone"
+                label={t('hospital.facilityArea')}
                 name="area"
                 value={formData.area}
                 onChange={handleChange}
@@ -221,19 +220,18 @@ export default function CreateBloodRequest() {
           <div className="space-y-4">
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-100 flex items-center gap-1.5">
               <FileText className="w-4 h-4 text-slate-600" />
-              <span>Clinical Procedure Context (No Patient Names)</span>
+              <span>{t('hospital.clinicalContext')}</span>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Additional Notes & Instructions
+                {t('hospital.additionalNotes')}
               </label>
               <textarea
                 name="notes"
                 rows="3"
                 value={formData.notes}
                 onChange={handleChange}
-                placeholder="Describe procedural urgency, patient blood test nuances, or special crossmatch instructions. Do not include patient name."
                 className="w-full rounded-xl border border-slate-200 hover:border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
               />
             </div>
@@ -246,40 +244,40 @@ export default function CreateBloodRequest() {
               size="lg"
               className="w-full sm:w-auto"
             >
-              Submit Blood Request
+              {t('hospital.submitRequestBtn')}
             </Button>
           </div>
 
         </form>
       </Card>
 
-      {/* SECTION 29 CONFIRMATION MODAL */}
+      {/* CONFIRMATION MODAL */}
       <Modal
         isOpen={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
-        title="Verify Blood Requirement Details"
-        subtitle="Please verify all blood requirement details before submitting"
+        title={t('hospital.verifyModalTitle')}
+        subtitle={t('hospital.verifyModalSub')}
       >
         <div className="space-y-4 text-xs sm:text-sm text-slate-700">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
             <div className="flex justify-between">
-              <span className="text-slate-500">Required Blood Group:</span>
+              <span className="text-slate-500">{t('auth.bloodGroupLabel')}:</span>
               <strong className="text-rose-600 font-mono text-base">{formData.blood_group}{formData.rh_factor}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Units Required:</span>
-              <strong className="text-slate-900">{formData.units_required} Units</strong>
+              <span className="text-slate-500">{t('hospital.unitsRequired')}:</span>
+              <strong className="text-slate-900">{formData.units_required} {t('common.units')}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Urgency Level:</span>
-              <strong className="text-rose-600">{formData.urgency}</strong>
+              <span className="text-slate-500">{t('hospital.urgencyLevel')}:</span>
+              <strong className="text-rose-600">{tStatus(formData.urgency)}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Required By:</span>
+              <span className="text-slate-500">{t('donor.requiredBy')}</span>
               <span className="text-slate-900 font-medium">{formData.required_by}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Facility Location:</span>
+              <span className="text-slate-500">{t('hospital.locationLabel')}</span>
               <span className="text-slate-900 font-medium">{formData.area}, {formData.city}</span>
             </div>
           </div>
@@ -287,7 +285,7 @@ export default function CreateBloodRequest() {
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
             <p>
-              Submission will immediately initiate AI matching across registered voluntary donors in {formData.city}.
+              {t('footer.clinicalDisclaimer')}
             </p>
           </div>
 
@@ -298,7 +296,7 @@ export default function CreateBloodRequest() {
               onClick={() => setConfirmModalOpen(false)}
               disabled={submitting}
             >
-              Modify Details
+              {t('hospital.modifyDetails')}
             </Button>
             <Button
               variant="primary"
@@ -307,7 +305,7 @@ export default function CreateBloodRequest() {
               loading={submitting}
               icon={CheckCircle2}
             >
-              Confirm & Post Request
+              {t('hospital.confirmPostBtn')}
             </Button>
           </div>
         </div>

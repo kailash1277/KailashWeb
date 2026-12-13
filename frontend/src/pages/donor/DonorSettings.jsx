@@ -3,11 +3,14 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import ChangePasswordSection from '../../components/common/ChangePasswordSection';
+import RegionLanguageSettingsCard from '../../components/common/RegionLanguageSettingsCard';
 import { useAuth } from '../../context/AuthContext';
-import { Bell, Lock, Shield, Check } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { Bell, Lock, Check } from 'lucide-react';
 
 export default function DonorSettings() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [saved, setSaved] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [criticalOnly, setCriticalOnly] = useState(false);
@@ -22,17 +25,19 @@ export default function DonorSettings() {
     <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-          Donor Account Settings
+          {t('settings.donorTitle')}
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Notification preferences, security settings, and communication channels
+          {t('settings.donorSub')}
         </p>
       </div>
+
+      <RegionLanguageSettingsCard />
 
       {saved && (
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
           <Check className="w-4 h-4 text-emerald-600" />
-          <span>Settings saved successfully!</span>
+          <span>{t('common.settingsSaved')}</span>
         </div>
       )}
 
@@ -42,15 +47,15 @@ export default function DonorSettings() {
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
             <Bell className="w-4 h-4 text-rose-600" />
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Alert Preferences
+              {t('settings.alertPreferences')}
             </h3>
           </div>
 
           <div className="space-y-3">
             <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
               <div>
-                <div className="text-xs font-bold text-slate-900">In-App Critical Push Alerts</div>
-                <div className="text-[11px] text-slate-500">Notify immediately when emergency blood is needed nearby</div>
+                <div className="text-xs font-bold text-slate-900">{t('settings.pushAlerts')}</div>
+                <div className="text-[11px] text-slate-500">{t('settings.pushAlertsDesc')}</div>
               </div>
               <input
                 type="checkbox"
@@ -62,8 +67,8 @@ export default function DonorSettings() {
 
             <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
               <div>
-                <div className="text-xs font-bold text-slate-900">Critical Urgency Only</div>
-                <div className="text-[11px] text-slate-500">Only receive alerts marked as CRITICAL by trauma care teams</div>
+                <div className="text-xs font-bold text-slate-900">{t('settings.criticalOnlyAlerts')}</div>
+                <div className="text-[11px] text-slate-500">{t('settings.criticalOnlyAlertsDesc')}</div>
               </div>
               <input
                 type="checkbox"
@@ -80,23 +85,23 @@ export default function DonorSettings() {
           <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
             <Lock className="w-4 h-4 text-slate-700" />
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Security
+              {t('settings.security')}
             </h3>
           </div>
 
           <div className="space-y-3">
             <Input
-              label="Account Email"
+              label={t('settings.accountEmail')}
               value={user?.email || ''}
               disabled
-              helperText="Contact administration to modify your registered primary email"
+              helperText={t('settings.contactAdminEmail')}
             />
           </div>
         </Card>
 
         <div className="flex justify-end">
           <Button type="submit" variant="primary" size="md">
-            Save Preferences
+            {t('settings.savePreferences')}
           </Button>
         </div>
       </form>

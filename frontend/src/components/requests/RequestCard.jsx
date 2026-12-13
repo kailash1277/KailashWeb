@@ -2,8 +2,9 @@ import React from 'react';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-import { Building2, Clock, MapPin, CheckCircle2, XCircle, Droplet } from 'lucide-react';
+import { Building2, Clock, MapPin, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function RequestCard({
   request,
@@ -12,26 +13,27 @@ export default function RequestCard({
   role = 'donor'
 }) {
   const navigate = useNavigate();
+  const { t, tStatus } = useLanguage();
 
   const getUrgencyBadge = (urgency) => {
-    if (urgency === 'CRITICAL') return <Badge variant="crimson">Critical</Badge>;
-    if (urgency === 'HIGH') return <Badge variant="rose">High Urgency</Badge>;
-    return <Badge variant="neutral">Normal</Badge>;
+    if (urgency === 'CRITICAL') return <Badge variant="crimson">{tStatus('CRITICAL')}</Badge>;
+    if (urgency === 'HIGH') return <Badge variant="rose">{t('donor.highUrgency')}</Badge>;
+    return <Badge variant="neutral">{tStatus('NORMAL')}</Badge>;
   };
 
   return (
     <Card className="border border-slate-200 hover:border-slate-300 transition-all flex flex-col justify-between">
       <div>
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
               #{request.request_code}
             </span>
             {getUrgencyBadge(request.urgency)}
           </div>
           <Badge variant="blue" size="sm">
-            {request.status.replace(/_/g, ' ')}
+            {tStatus(request.status)}
           </Badge>
         </div>
 
@@ -43,9 +45,9 @@ export default function RequestCard({
                 {request.blood_group}{request.rh_factor}
               </div>
               <div>
-                <div className="text-xs text-slate-500 font-medium">Requirement</div>
+                <div className="text-xs text-slate-500 font-medium">{t('donor.requirement')}</div>
                 <div className="text-sm font-bold text-slate-900">
-                  {request.units_required} {request.units_required === 1 ? 'Unit' : 'Units'} Needed
+                  {request.units_required} {request.units_required === 1 ? t('common.unit') : t('common.units')} {t('donor.needed')}
                 </div>
               </div>
             </div>
@@ -62,13 +64,13 @@ export default function RequestCard({
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-              <span>Required by: <strong>{request.required_by}</strong></span>
+              <span>{t('donor.requiredBy')} <strong>{request.required_by}</strong></span>
             </div>
           </div>
 
           {request.notes && (
             <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded-xl italic line-clamp-2">
-              "{request.notes}"
+              &ldquo;{request.notes}&rdquo;
             </p>
           )}
         </div>
@@ -79,30 +81,30 @@ export default function RequestCard({
         {role === 'donor' ? (
           <div>
             {request.my_response === 'INTERESTED' ? (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Willingness Expressed
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  {t('donor.willingnessExpressed')}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => navigate(`/donor/requests/${request.id}`)}
                 >
-                  View Details
+                  {t('common.viewDetails')}
                 </Button>
               </div>
             ) : request.my_response === 'DECLINED' ? (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
-                  Declined
+                  {tStatus('DECLINED')}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => navigate(`/donor/requests/${request.id}`)}
                 >
-                  View Details
+                  {t('common.viewDetails')}
                 </Button>
               </div>
             ) : (
@@ -112,7 +114,7 @@ export default function RequestCard({
                   size="sm"
                   onClick={() => navigate(`/donor/requests/${request.id}`)}
                 >
-                  Details
+                  {t('donor.details')}
                 </Button>
                 <div className="flex items-center gap-1.5">
                   <Button
@@ -122,7 +124,7 @@ export default function RequestCard({
                     disabled={responding}
                     className="text-slate-500 hover:text-slate-700"
                   >
-                    Decline
+                    {t('donor.decline')}
                   </Button>
                   <Button
                     variant="primary"
@@ -130,23 +132,23 @@ export default function RequestCard({
                     onClick={() => onRespond(request.id, 'INTERESTED')}
                     disabled={responding}
                   >
-                    I'm Willing
+                    {t('donor.imWilling')}
                   </Button>
                 </div>
               </div>
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-slate-500">
-              {request.potential_matches_count !== undefined ? `${request.potential_matches_count} Potential Matches` : ''}
+              {request.potential_matches_count !== undefined ? `${request.potential_matches_count} ${t('hospital.potentialMatches')}` : ''}
             </span>
             <Button
               variant="outline"
               size="sm"
               onClick={() => navigate(`/hospital/requests/${request.id}`)}
             >
-              Manage Request
+              {t('hospital.manageRequest')}
             </Button>
           </div>
         )}

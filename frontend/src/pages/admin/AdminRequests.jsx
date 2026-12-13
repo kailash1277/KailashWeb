@@ -6,9 +6,11 @@ import Button from '../../components/common/Button';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { Droplet, RefreshCw, MapPin, Building2, Clock } from 'lucide-react';
+import { Droplet, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminRequests() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,7 +23,7 @@ export default function AdminRequests() {
       setRequests(data || []);
     } catch (err) {
       console.error("Failed to load requests:", err);
-      setError(err.message || "Failed to load blood requests");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -36,15 +38,15 @@ export default function AdminRequests() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Platform Blood Requests Monitor
+            {t('admin.requestsTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Global view across all participating healthcare facilities
+            {t('admin.requestsSub')}
           </p>
         </div>
 
         <Button variant="outline" size="sm" onClick={fetchRequests} icon={RefreshCw}>
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
@@ -54,23 +56,23 @@ export default function AdminRequests() {
         <ErrorState message={error} onRetry={fetchRequests} />
       ) : requests.length === 0 ? (
         <EmptyState
-          title="No Requests"
-          message="No blood coordination requests have been submitted across the platform."
+          title={t('admin.noRequestsTitle')}
+          message={t('admin.noRequestsMsg')}
           icon={Droplet}
         />
       ) : (
         <Card className="p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
                 <tr>
-                  <th className="px-6 py-4">Request Code</th>
-                  <th className="px-6 py-4">Hospital / Facility</th>
-                  <th className="px-6 py-4">Blood Group</th>
-                  <th className="px-6 py-4">Units</th>
-                  <th className="px-6 py-4">Urgency</th>
-                  <th className="px-6 py-4">Location</th>
-                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">{t('admin.requestCode')}</th>
+                  <th className="px-6 py-4">{t('admin.hospitalFacility')}</th>
+                  <th className="px-6 py-4">{t('auth.bloodGroupLabel')}</th>
+                  <th className="px-6 py-4">{t('common.units')}</th>
+                  <th className="px-6 py-4">{t('admin.urgency')}</th>
+                  <th className="px-6 py-4">{t('admin.location')}</th>
+                  <th className="px-6 py-4">{t('admin.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -83,15 +85,15 @@ export default function AdminRequests() {
                         {r.blood_group}
                       </span>
                     </td>
-                    <td className="px-6 py-3.5 font-semibold text-slate-800">{r.units_required} Units</td>
+                    <td className="px-6 py-3.5 font-semibold text-slate-800">{r.units_required} {t('common.units')}</td>
                     <td className="px-6 py-3.5">
                       <Badge variant={r.urgency === 'CRITICAL' ? 'crimson' : r.urgency === 'HIGH' ? 'rose' : 'neutral'} size="sm">
-                        {r.urgency}
+                        {tStatus(r.urgency)}
                       </Badge>
                     </td>
                     <td className="px-6 py-3.5 text-slate-600">{r.area}, {r.city}</td>
                     <td className="px-6 py-3.5">
-                      <Badge variant="blue" size="sm">{r.status}</Badge>
+                      <Badge variant="blue" size="sm">{tStatus(r.status)}</Badge>
                     </td>
                   </tr>
                 ))}

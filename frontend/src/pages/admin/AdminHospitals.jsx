@@ -7,9 +7,11 @@ import Modal from '../../components/common/Modal';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import { Building2, CheckCircle2, XCircle, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Building2, CheckCircle2, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminHospitals() {
+  const { t, tStatus, tMessage } = useLanguage();
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,7 +29,7 @@ export default function AdminHospitals() {
       setHospitals(data || []);
     } catch (err) {
       console.error("Failed to load hospitals:", err);
-      setError(err.message || "Failed to load healthcare facilities");
+      setError(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -45,7 +47,7 @@ export default function AdminHospitals() {
         prev.map(h => h.id === id ? { ...h, verification_status: 'VERIFIED' } : h)
       );
     } catch (err) {
-      alert(err.message || "Verification failed");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setActionLoading(false);
     }
@@ -67,7 +69,7 @@ export default function AdminHospitals() {
       );
       setRejectModalOpen(false);
     } catch (err) {
-      alert(err.message || "Rejection failed");
+      alert(tMessage(err.message) || t('validation.requestLoadFailed'));
     } finally {
       setActionLoading(false);
     }
@@ -78,10 +80,10 @@ export default function AdminHospitals() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Healthcare Facilities Directory & Verification
+            {t('admin.hospitalsTitle')}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Review state clinical licenses, verify facilities, or reject unverified entities
+            {t('admin.hospitalsSub')}
           </p>
         </div>
 
@@ -91,14 +93,14 @@ export default function AdminHospitals() {
             onChange={(e) => setFilter(e.target.value)}
             className="text-xs font-semibold rounded-xl border border-slate-200 bg-white px-3 py-2"
           >
-            <option value="">All Statuses</option>
-            <option value="PENDING">Pending Only</option>
-            <option value="VERIFIED">Verified Only</option>
-            <option value="REJECTED">Rejected Only</option>
+            <option value="">{t('admin.allStatuses')}</option>
+            <option value="PENDING">{t('admin.pendingOnly')}</option>
+            <option value="VERIFIED">{t('admin.verifiedOnly')}</option>
+            <option value="REJECTED">{t('admin.rejectedOnly')}</option>
           </select>
 
           <Button variant="outline" size="sm" onClick={fetchHospitals} icon={RefreshCw}>
-            Refresh
+            {t('common.refresh')}
           </Button>
         </div>
       </div>
@@ -109,8 +111,8 @@ export default function AdminHospitals() {
         <ErrorState message={error} onRetry={fetchHospitals} />
       ) : hospitals.length === 0 ? (
         <EmptyState
-          title="No Healthcare Facilities Found"
-          message="No facilities match your status filter."
+          title={t('admin.noHospitalsTitle')}
+          message={t('admin.noHospitalsMsg')}
           icon={Building2}
         />
       ) : (
@@ -124,19 +126,19 @@ export default function AdminHospitals() {
                     <div className="text-xs text-slate-500">{h.facility_type} &bull; {h.city}</div>
                   </div>
                   <Badge variant={h.verification_status === 'VERIFIED' ? 'emerald' : h.verification_status === 'REJECTED' ? 'neutral' : 'amber'}>
-                    {h.verification_status}
+                    {tStatus(h.verification_status)}
                   </Badge>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-700 space-y-1">
-                  <div>License: <strong className="font-mono text-slate-900">{h.license_number}</strong></div>
-                  <div>Official Email: <strong>{h.official_email}</strong></div>
-                  <div>Phone: <strong>{h.phone}</strong></div>
-                  <div>Contact: <strong>{h.contact_person}</strong></div>
-                  <div>Address: <strong>{h.address}</strong></div>
+                  <div>{t('admin.license')} <strong className="font-mono text-slate-900">{h.license_number}</strong></div>
+                  <div>{t('admin.officialEmail')} <strong>{h.official_email}</strong></div>
+                  <div>{t('admin.phone')} <strong>{h.phone}</strong></div>
+                  <div>{t('admin.contact')} <strong>{h.contact_person}</strong></div>
+                  <div>{t('admin.address')} <strong>{h.address}</strong></div>
                   {h.rejection_reason && (
                     <div className="text-red-600 pt-1 border-t border-slate-200 font-medium">
-                      Rejection Reason: {h.rejection_reason}
+                      {t('admin.rejectionReason')} {h.rejection_reason}
                     </div>
                   )}
                 </div>
@@ -151,7 +153,7 @@ export default function AdminHospitals() {
                     disabled={actionLoading}
                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
                   >
-                    Reject Facility
+                    {t('admin.rejectFacility')}
                   </Button>
                   <Button
                     variant="primary"
@@ -160,7 +162,7 @@ export default function AdminHospitals() {
                     loading={actionLoading}
                     icon={CheckCircle2}
                   >
-                    Approve & Verify
+                    {t('admin.approveAndVerify')}
                   </Button>
                 </div>
               )}
@@ -173,13 +175,13 @@ export default function AdminHospitals() {
       <Modal
         isOpen={rejectModalOpen}
         onClose={() => setRejectModalOpen(false)}
-        title="Reject Facility Verification"
-        subtitle={`Explain why ${selectedHospital?.hospital_name} cannot be verified`}
+        title={t('admin.rejectModalTitle')}
+        subtitle={t('admin.rejectModalSub', { name: selectedHospital?.hospital_name || '' })}
       >
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Rejection Reason & Feedback
+              {t('admin.rejectionFeedbackLabel')}
             </label>
             <textarea
               rows="3"
@@ -191,7 +193,7 @@ export default function AdminHospitals() {
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <Button variant="outline" size="sm" onClick={() => setRejectModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="danger"
@@ -199,7 +201,7 @@ export default function AdminHospitals() {
               onClick={handleRejectConfirm}
               loading={actionLoading}
             >
-              Confirm Rejection
+              {t('admin.confirmRejection')}
             </Button>
           </div>
         </div>
